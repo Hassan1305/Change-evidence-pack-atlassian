@@ -1,17 +1,165 @@
-import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Text } from '@forge/react';
+import React, { useState } from 'react';
+import ForgeReconciler, {
+  Button,
+  DatePicker,
+  DynamicTable,
+  Heading,
+  Inline,
+  Label,
+  Link,
+  Lozenge,
+  SectionMessage,
+  Select,
+  Stack,
+  Text,
+  Textfield,
+  useProductContext,
+} from '@forge/react';
 import { invoke } from '@forge/bridge';
 
+const STANDARDS = [
+  { label: 'ISO 27001:2022 (A.8.32 Change management)', value: 'iso27001' },
+  { label: 'SOC 2 (CC8.1 Change management)', value: 'soc2' },
+  { label: 'DORA (ICT change management)', value: 'dora' },
+];
+
+// Default audit period: the current calendar quarter.
+function currentQuarter() {
+  const now = new Date();
+  const q = Math.floor(now.getUTCMonth() / 3);
+  const start = new Date(Date.UTC(now.getUTCFullYear(), q * 3, 1));
+  const end = new Date(Date.UTC(now.getUTCFullYear(), q * 3 + 3, 0));
+  return { start: iso(start), end: iso(end), label: `Q${q + 1}-${now.getUTCFullYear()}` };
+}
+const iso = (d) => d.toISOString().slice(0, 10);
+const fmt = (s) => (s ? s.slice(0, 10) : '');
+
+const statusAppearance = (category) =>
+  category === 'done' ? 'success' : category === 'indeterminate' ? 'inprogress' : 'default';
+
 const App = () => {
-  const [data, setData] = useState(null);
-  useEffect(() => {
-    invoke('getText', { example: 'my-invoke-variable' }).then(setData);
-  }, []);
+  const context = useProductContext();
+  const projectKey = context?.extension?.project?.key;
+  const quarter = currentQuarter();
+  const [form, setForm] = useState({
+    start: quarter.start,
+    end: quarter.end,
+    standard: STANDARDS[0],
+    sampleSize: '5',
+    seed: quarter.label,
+  });
+  const set = (field) => (value) => setForm((f) => ({ ...f, [field]: value }));
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const run = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const payload = {
+        projectKey,
+        start: form.start,
+        end: form.end,
+        standard: form.standard?.value,
+        sampleSize: Number(form.sampleSize),
+        seed: form.seed,
+      };
+      setResult(await invoke('listChanges', payload));
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!context) return <Text>Loading...</Text>;
+  const ready = form.start && form.end && form.standard && Number(form.sampleSize) > 0 && form.seed;
+
   return (
-    <>
-      <Text>Hello world!</Text>
-      <Text>{data ? data : 'Loading...'}</Text>
-    </>
+    <Stack space="space.300">
+      <Text>
+        Pick an audit period and a standard. The app lists every change raised in the period and draws a sample by a
+        stated, reproducible rule.
+      </Text>
+
+      <Inline space="space.200" shouldWrap alignBlock="end">
+        <Stack>
+          <Label labelFor="start">Period start</Label>
+          <DatePicker id="start" value={form.start} onChange={set('start')} />
+        </Stack>
+        <Stack>
+          <Label labelFor="end">Period end</Label>
+          <DatePicker id="end" value={form.end} onChange={set('end')} />
+        </Stack>
+        <Stack>
+          <Label labelFor="standard">Standard</Label>
+          <Select id="standard" options={STANDARDS} value={form.standard} onChange={set('standard')} />
+        </Stack>
+        <Stack>
+          <Label labelFor="sampleSize">Sample size</Label>
+          <Textfield id="sampleSize" type="number" value={form.sampleSize} onChange={(e) => set('sampleSize')(e.target.value)} />
+        </Stack>
+        <Stack>
+          <Label labelFor="seed">Sample seed</Label>
+          <Textfield id="seed" value={form.seed} onChange={(e) => set('seed')(e.target.value)} />
+        </Stack>
+        <Button appearance="primary" onClick={run} isDisabled={loading || !ready}>
+          {loading ? 'Building change list...' : 'Build change list'}
+        </Button>
+      </Inline>
+
+      {error && (
+        <SectionMessage appearance="error" title="Could not build the change list">
+          <Text>{error}</Text>
+        </SectionMessage>
+      )}
+
+      {result && <Results result={result} />}
+    </Stack>
+  );
+};
+
+const Results = ({ result }) => {
+  const head = {
+    cells: [
+      { key: 'rank', content: 'Rank', width: 6 },
+      { key: 'key', content: 'Change', width: 10 },
+      { key: 'summary', content: 'Summary' },
+      { key: 'type', content: 'Type', width: 10 },
+      { key: 'risk', content: 'Risk', width: 8 },
+      { key: 'status', content: 'Status', width: 14 },
+      { key: 'implementer', content: 'Implementer', width: 14 },
+      { key: 'created', content: 'Raised', width: 10 },
+    ],
+  };
+  const rowsFor = (list) =>
+    list.map((c) => ({
+      key: c.key,
+      cells: [
+        { key: 'rank', content: c.rank },
+        { key: 'key', content: <Link href={`/browse/${c.key}`}>{c.key}</Link> },
+        { key: 'summary', content: c.summary },
+        { key: 'type', content: c.changeType },
+        { key: 'risk', content: c.risk },
+        { key: 'status', content: <Lozenge appearance={statusAppearance(c.statusCategory)}>{c.status}</Lozenge> },
+        { key: 'implementer', content: c.implementer },
+        { key: 'created', content: fmt(c.created) },
+      ],
+    }));
+
+  return (
+    <Stack space="space.300">
+      <SectionMessage appearance="information" title={`${result.sample.length} of ${result.population} changes sampled`}>
+        <Text>{result.rule}</Text>
+      </SectionMessage>
+
+      <Heading as="h3">Sampled changes</Heading>
+      <DynamicTable head={head} rows={rowsFor(result.sample)} emptyView={<Text>No changes in this period.</Text>} />
+
+      <Heading as="h3">Full population, in draw order</Heading>
+      <DynamicTable head={head} rows={rowsFor(result.ranked)} rowsPerPage={20} emptyView={<Text>No changes in this period.</Text>} />
+    </Stack>
   );
 };
 
