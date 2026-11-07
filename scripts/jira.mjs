@@ -10,7 +10,7 @@ if (!JIRA_SITE || !JIRA_EMAIL || !JIRA_API_TOKEN) {
 const auth = 'Basic ' + Buffer.from(`${JIRA_EMAIL}:${JIRA_API_TOKEN}`).toString('base64');
 
 export async function jira(method, path, body, { allow = [] } = {}) {
-  const res = await fetch(`https://${JIRA_SITE}${path}`, {
+  const init = {
     method,
     headers: {
       Authorization: auth,
@@ -18,7 +18,18 @@ export async function jira(method, path, body, { allow = [] } = {}) {
       ...(body ? { 'Content-Type': 'application/json' } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
-  });
+  };
+  let res;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      res = await fetch(`https://${JIRA_SITE}${path}`, init);
+      if (res.status !== 429 && res.status < 500) break;
+    } catch (err) {
+      if (attempt >= 4) throw err;
+    }
+    if (attempt >= 4) break;
+    await new Promise((r) => setTimeout(r, 1500 * attempt));
+  }
   const text = await res.text();
   const data = text ? safeJson(text) : null;
   if (!res.ok && !allow.includes(res.status)) {
