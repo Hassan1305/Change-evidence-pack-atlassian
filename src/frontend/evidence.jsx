@@ -55,10 +55,38 @@ const App = () => {
         <Lozenge appearance={data.statusCategory === 'done' ? 'success' : 'default'}>{data.status}</Lozenge>
       </Inline>
 
+      <Checks checks={data.checks} />
       <People data={data} />
       <Approvals approvals={data.approvals} />
       <Timeline events={data.timeline} />
       <Plans plans={data.plans} />
+    </Stack>
+  );
+};
+
+const Checks = ({ checks }) => {
+  if (!checks) return null;
+  const failed = checks.findings.filter((f) => !f.passed);
+  const passed = checks.findings.filter((f) => f.passed);
+  return (
+    <Stack space="space.100">
+      <Heading as="h4">Automatic checks</Heading>
+      {failed.length === 0 ? (
+        <SectionMessage appearance="success" title="No exceptions">
+          <Text>All {checks.findings.length} checks passed.</Text>
+        </SectionMessage>
+      ) : (
+        failed.map((f) => (
+          <SectionMessage key={f.id} appearance="error" title={`Exception: ${f.title.toLowerCase()} (${f.controls.map((c) => c.label).join(', ')})`}>
+            <Text>{f.detail}</Text>
+          </SectionMessage>
+        ))
+      )}
+      {failed.length > 0 && passed.length > 0 && (
+        <Text>
+          Passed: {passed.map((f) => f.title).join('; ')}.
+        </Text>
+      )}
     </Stack>
   );
 };

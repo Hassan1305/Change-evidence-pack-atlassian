@@ -2,15 +2,42 @@ import Resolver from '@forge/resolver';
 import { fetchChanges } from '../jira/changes';
 import { drawSample } from '../sampling';
 import { buildEvidence } from '../jira/evidence';
+import { runChecks } from '../checks';
+import { CONTROLS } from '../controls';
 
 const resolver = new Resolver();
 
-// Full evidence record for one change, used by the issue panel.
+// Full evidence record for one change plus its check results, used by the issue panel.
 resolver.define('getEvidence', async ({ payload, context }) => {
   const issueKey = payload.issueKey || context.extension?.issue?.key;
   if (!issueKey) throw new Error('No issue key in context');
-  return buildEvidence(issueKey);
+  const evidence = await buildEvidence(issueKey);
+  return { ...evidence, checks: runChecks(evidence) };
 });
+
+// Runs the checks over a list of changes and returns the exceptions list, worst first.
+resolver.define('runChecks', async ({ payload }) => {
+  const keys = payload.keys || [];
+  const results = await mapLimit(keys, 4, async (key) => runChecks(await buildEvidence(key)));
+  results.sort((a, b) => b.exceptionCount - a.exceptionCount || a.key.localeCompare(b.key));
+  const byCheck = {};
+  for (const r of results) for (const f of r.exceptions) byCheck[f.id] = (byCheck[f.id] || 0) + 1;
+  return { results, byCheck, controls: CONTROLS, totalExceptions: results.reduce((n, r) => n + r.exceptionCount, 0) };
+});
+
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i]);
+      }
+    }),
+  );
+  return out;
+}
 
 // Builds the change population for a period and draws the reproducible sample.
 resolver.define('listChanges', async ({ payload, context }) => {

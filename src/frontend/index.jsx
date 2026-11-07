@@ -11,6 +11,7 @@ import ForgeReconciler, {
   SectionMessage,
   Select,
   Stack,
+  Strong,
   Text,
   Textfield,
   useProductContext,
@@ -157,8 +158,101 @@ const Results = ({ result }) => {
       <Heading as="h3">Sampled changes</Heading>
       <DynamicTable head={head} rows={rowsFor(result.sample)} emptyView={<Text>No changes in this period.</Text>} />
 
+      <Exceptions sample={result.sample} population={result.ranked} />
+
       <Heading as="h3">Full population, in draw order</Heading>
       <DynamicTable head={head} rows={rowsFor(result.ranked)} rowsPerPage={20} emptyView={<Text>No changes in this period.</Text>} />
+    </Stack>
+  );
+};
+
+// Runs the automatic checks over the sample (or the whole population) and shows the exceptions
+// list first, the way an auditor wants to read it.
+const Exceptions = ({ sample, population }) => {
+  const [scope, setScope] = useState(null);
+  const [checks, setChecks] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
+
+  const run = (which) => async () => {
+    const keys = (which === 'sample' ? sample : population).map((c) => c.key);
+    setScope(which);
+    setLoading(true);
+    setError(null);
+    try {
+      setChecks(await invoke('runChecks', { keys }));
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const head = {
+    cells: [
+      { key: 'key', content: 'Change', width: 10 },
+      { key: 'summary', content: 'Summary', width: 30 },
+      { key: 'count', content: 'Exceptions', width: 8 },
+      { key: 'detail', content: 'What is wrong and which control it affects' },
+    ],
+  };
+  const rows = (checks?.results || [])
+    .filter((r) => r.exceptionCount > 0)
+    .map((r) => ({
+      key: r.key,
+      cells: [
+        { key: 'key', content: <Link href={`/browse/${r.key}`}>{r.key}</Link> },
+        { key: 'summary', content: r.summary },
+        { key: 'count', content: <Lozenge appearance="removed">{r.exceptionCount}</Lozenge> },
+        {
+          key: 'detail',
+          content: (
+            <Stack space="space.050">
+              {r.exceptions.map((f) => (
+                <Text key={f.id}>
+                  <Strong>{f.title}</Strong> ({f.controls.map((c) => c.label).join(', ')}): {f.detail}
+                </Text>
+              ))}
+            </Stack>
+          ),
+        },
+      ],
+    }));
+
+  const clean = (checks?.results || []).filter((r) => r.exceptionCount === 0).map((r) => r.key);
+
+  return (
+    <Stack space="space.200">
+      <Heading as="h3">Exceptions</Heading>
+      <Inline space="space.100">
+        <Button onClick={run('sample')} isDisabled={loading || sample.length === 0}>
+          {loading && scope === 'sample' ? 'Checking sample...' : `Run checks on sample (${sample.length})`}
+        </Button>
+        <Button onClick={run('all')} isDisabled={loading || population.length === 0}>
+          {loading && scope === 'all' ? 'Checking all...' : `Run checks on all (${population.length})`}
+        </Button>
+      </Inline>
+      {error && (
+        <SectionMessage appearance="error" title="Checks failed">
+          <Text>{error}</Text>
+        </SectionMessage>
+      )}
+      {checks && (
+        <Stack space="space.200">
+          <SectionMessage
+            appearance={checks.totalExceptions === 0 ? 'success' : 'warning'}
+            title={`${checks.totalExceptions} exception(s) across ${checks.results.length} change(s) checked`}
+          >
+            <Text>
+              {Object.entries(checks.byCheck).length === 0
+                ? 'Every sampled change has an approval record, approval before work, separate approver, current approval, test plan and rollback plan.'
+                : Object.entries(checks.byCheck).map(([id, n]) => `${id.replace(/-/g, ' ')}: ${n}`).join('; ')}
+            </Text>
+          </SectionMessage>
+          {rows.length > 0 && <DynamicTable head={head} rows={rows} />}
+          {clean.length > 0 && <Text>No exceptions: {clean.join(', ')}.</Text>}
+        </Stack>
+      )}
     </Stack>
   );
 };
