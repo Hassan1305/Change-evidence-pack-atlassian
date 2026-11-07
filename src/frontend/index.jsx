@@ -66,7 +66,8 @@ const App = () => {
         sampleSize: Number(form.sampleSize),
         seed: form.seed,
       };
-      setResult(await invoke('listChanges', payload));
+      const data = await invoke('listChanges', payload);
+      setResult({ ...data, params: payload });
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -160,6 +161,8 @@ const Results = ({ result }) => {
 
       <Exceptions sample={result.sample} population={result.ranked} />
 
+      <Export params={result.params} sampleCount={result.sample.length} />
+
       <Heading as="h3">Full population, in draw order</Heading>
       <DynamicTable head={head} rows={rowsFor(result.ranked)} rowsPerPage={20} emptyView={<Text>No changes in this period.</Text>} />
     </Stack>
@@ -252,6 +255,55 @@ const Exceptions = ({ sample, population }) => {
           {rows.length > 0 && <DynamicTable head={head} rows={rows} />}
           {clean.length > 0 && <Text>No exceptions: {clean.join(', ')}.</Text>}
         </Stack>
+      )}
+    </Stack>
+  );
+};
+
+// Builds the PDF pack and attaches it to an "Evidence pack" issue in the project.
+const Export = ({ params, sampleCount }) => {
+  const [loading, setLoading] = useState(false);
+  const [done, setDone] = useState(null);
+  const [error, setError] = useState(null);
+
+  const run = async () => {
+    setLoading(true);
+    setError(null);
+    setDone(null);
+    try {
+      setDone(await invoke('exportPack', params));
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Stack space="space.200">
+      <Heading as="h3">Export the pack</Heading>
+      <Text>
+        Builds one PDF with the plain-language summary and exceptions first, the control mapping, then one section per
+        sampled change. The PDF is attached to a new "Evidence pack" work item in this project so it stays with the audit trail.
+      </Text>
+      <Inline>
+        <Button appearance="primary" onClick={run} isDisabled={loading || sampleCount === 0}>
+          {loading ? 'Building pack...' : `Export pack (${sampleCount} changes)`}
+        </Button>
+      </Inline>
+      {error && (
+        <SectionMessage appearance="error" title="Export failed">
+          <Text>{error}</Text>
+        </SectionMessage>
+      )}
+      {done && (
+        <SectionMessage appearance="success" title={`Pack attached to ${done.issueKey}`}>
+          <Text>
+            {done.fileName} ({Math.round(done.size / 1024)} KB), {done.sample.length} changes, {done.totalExceptions} exception(s).{' '}
+            <Link href={`/browse/${done.issueKey}`}>Open {done.issueKey}</Link>
+            {done.attachmentUrl ? <> or <Link href={done.attachmentUrl}>download the PDF</Link>.</> : '.'}
+          </Text>
+        </SectionMessage>
       )}
     </Stack>
   );

@@ -2,6 +2,7 @@
 // timeline of everything that happened to it. Used by the issue panel, the checks and the export.
 import api, { route } from '@forge/api';
 import { getFieldIds } from './fields';
+import { adfToText } from '../adf';
 
 export async function buildEvidence(issueKey) {
   const f = await getFieldIds();
@@ -128,13 +129,4 @@ async function getJson(path) {
   const res = await api.asUser().requestJira(path, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return res.json();
-}
-
-// Flattens an Atlassian Document Format body to plain text for timelines and checks.
-export function adfToText(node) {
-  if (!node) return '';
-  if (typeof node === 'string') return node;
-  if (node.type === 'text') return node.text || '';
-  const inner = (node.content || []).map(adfToText).join(node.type === 'paragraph' || node.type === 'listItem' ? '' : '');
-  return node.type === 'paragraph' || node.type === 'heading' || node.type === 'listItem' ? inner + '\n' : inner;
 }

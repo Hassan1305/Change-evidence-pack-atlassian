@@ -2,7 +2,7 @@
 // Each check returns a finding: passed or failed, with a plain-language detail and the controls
 // it supports. Findings that fail are the "exceptions" an auditor sees first.
 import { controlLabel } from './controls';
-import { adfToText } from './jira/evidence';
+import { adfToText } from './adf';
 
 const SCOPE_FIELDS = new Set(['description', 'summary', 'Implementation plan', 'Change type', 'Change risk']);
 const CLOSED_WITHOUT_WORK = new Set(['Declined', 'Canceled', 'Cancelled']);
