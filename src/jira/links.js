@@ -3,7 +3,8 @@
 //  2. Issue remote links, which teams or automation add by hand or through the Jira API. The
 //     Bitbucket event listener lives in a companion app, because Forge does not let Bitbucket
 //     workspace scopes share a manifest with Jira site scopes.
-import api, { route } from '@forge/api';
+import { route } from '@forge/api';
+import { jiraClient } from './client';
 
 export async function fetchLinks(issueId, issueKey) {
   const [prs, deployments, remote] = await Promise.all([
@@ -32,14 +33,14 @@ export async function fetchLinks(issueId, issueKey) {
 }
 
 async function devStatus(issueId, dataType) {
-  const res = await api.asUser().requestJira(route`/rest/dev-status/latest/issue/detail?issueId=${issueId}&applicationType=bitbucket&dataType=${dataType}`);
+  const res = await jiraClient().requestJira(route`/rest/dev-status/latest/issue/detail?issueId=${issueId}&applicationType=bitbucket&dataType=${dataType}`);
   if (!res.ok) return [];
   const data = await res.json();
   return data.detail || [];
 }
 
 async function remoteLinks(issueKey) {
-  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`);
+  const res = await jiraClient().requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`);
   if (!res.ok) return [];
   return res.json();
 }
@@ -52,7 +53,7 @@ export async function addRemoteLink(issueKey, { globalId, title, url, relationsh
     relationship,
     object: { url, title, status: { resolved: Boolean(resolved) } },
   };
-  const res = await api.asUser().requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`, {
+  const res = await jiraClient().requestJira(route`/rest/api/3/issue/${issueKey}/remotelink`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(body),

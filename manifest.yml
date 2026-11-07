@@ -159,7 +159,23 @@ modules:
           type: string
           required: false
           description: Optional. Ignored; all controls are returned.
+  scheduledTrigger:
+    - key: daily-reminder-sweep
+      function: dailyReminderSweep
+      interval: day
+  trigger:
+    - key: change-updated
+      function: onChangeUpdated
+      events:
+        - avi:jira:updated:issue
+      filter:
+        ignoreSelf: true
   function:
+    - key: dailyReminderSweep
+      handler: index.dailyReminderSweep
+      timeoutSeconds: 600
+    - key: onChangeUpdated
+      handler: index.onChangeUpdated
     - key: resolver
       handler: index.handler
     - key: listChangesInPeriod

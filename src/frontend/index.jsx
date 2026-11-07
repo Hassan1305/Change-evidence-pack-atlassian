@@ -118,6 +118,8 @@ const App = () => {
       )}
 
       {result && <Results result={result} />}
+
+      <Reminders projectKey={projectKey} />
     </Stack>
   );
 };
@@ -302,6 +304,55 @@ const Export = ({ params, sampleCount }) => {
             {done.fileName} ({Math.round(done.size / 1024)} KB), {done.sample.length} changes, {done.totalExceptions} exception(s).{' '}
             <Link href={`/browse/${done.issueKey}`}>Open {done.issueKey}</Link>
             {done.attachmentUrl ? <> or <Link href={done.attachmentUrl}>download the PDF</Link>.</> : '.'}
+          </Text>
+        </SectionMessage>
+      )}
+    </Stack>
+  );
+};
+
+// Continuous collection: nag owners now instead of waiting for the daily sweep.
+const Reminders = ({ projectKey }) => {
+  const [loading, setLoading] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [error, setError] = useState(null);
+
+  const run = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setSummary(await invoke('remindOwners', { projectKey }));
+    } catch (e) {
+      setError(e.message || String(e));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Stack space="space.200">
+      <Heading as="h3">Continuous collection</Heading>
+      <Text>
+        Every day, and whenever a change is updated, the app checks open and recently completed changes and comments
+        on each one that is missing evidence, mentioning the owner and saying what to fix and which control it affects.
+        One reminder per missing item per week.
+      </Text>
+      <Inline>
+        <Button onClick={run} isDisabled={loading}>
+          {loading ? 'Checking changes...' : 'Remind owners now'}
+        </Button>
+      </Inline>
+      {error && (
+        <SectionMessage appearance="error" title="Reminders failed">
+          <Text>{error}</Text>
+        </SectionMessage>
+      )}
+      {summary && (
+        <SectionMessage appearance={summary.reminded.length ? 'warning' : 'success'} title={`${summary.checked} change(s) checked, ${summary.reminded.length} reminded`}>
+          <Text>
+            {summary.reminded.length
+              ? summary.reminded.map((r) => `${r.key}: ${r.checks.map((c) => c.replace(/-/g, ' ')).join(', ')}`).join('; ')
+              : 'Nothing missing, or every missing item was already reminded this week.'}
           </Text>
         </SectionMessage>
       )}

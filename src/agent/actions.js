@@ -5,11 +5,13 @@ import { buildEvidence } from '../jira/evidence';
 import { runChecks } from '../checks';
 import { drawSample } from '../sampling';
 import { CONTROLS } from '../controls';
+import { runAsUser } from '../jira/client';
 
 const MAX_CHECKED = 50;
 
 // "Which changes were raised in Q3 in project CHG?"
 export async function listChangesInPeriod(payload) {
+  runAsUser();
   const { projectKey, start, end } = period(payload);
   const changes = await fetchChanges({ projectKey, start, end });
   return {
@@ -23,6 +25,7 @@ export async function listChangesInPeriod(payload) {
 
 // "Which Q3 changes had no approval?" / "Show me every exception this quarter."
 export async function findChangeExceptions(payload) {
+  runAsUser();
   const { projectKey, start, end } = period(payload);
   const checkId = normaliseCheckId(payload.checkId);
   const changes = await fetchChanges({ projectKey, start, end });
@@ -55,6 +58,7 @@ export async function findChangeExceptions(payload) {
 
 // "Who approved CHG-24 and when?" / "Does CHG-25 have a rollback plan?"
 export async function getChangeEvidence(payload) {
+  runAsUser();
   const issueKey = String(payload.issueKey || '').trim().toUpperCase();
   if (!issueKey) throw new Error('issueKey is required, for example CHG-24');
   const ev = await buildEvidence(issueKey);
@@ -93,6 +97,7 @@ export async function getChangeEvidence(payload) {
 
 // "Draw an audit sample of 5 changes for Q4 with seed Q4-2026."
 export async function drawAuditSample(payload) {
+  runAsUser();
   const { projectKey, start, end } = period(payload);
   const sampleSize = Number(payload.sampleSize) || 5;
   const seed = String(payload.seed || `${start}_${end}`);

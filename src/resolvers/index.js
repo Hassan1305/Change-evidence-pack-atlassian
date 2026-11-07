@@ -6,11 +6,14 @@ import { drawSample } from '../sampling';
 import { buildEvidence } from '../jira/evidence';
 import { runChecks } from '../checks';
 import { CONTROLS } from '../controls';
+import { runAsUser } from '../jira/client';
+import { sweepReminders } from '../reminders';
 
 const resolver = new Resolver();
 
 // Full evidence record for one change plus its check results, used by the issue panel.
 resolver.define('getEvidence', async ({ payload, context }) => {
+  runAsUser();
   const issueKey = payload.issueKey || context.extension?.issue?.key;
   if (!issueKey) throw new Error('No issue key in context');
   const evidence = await buildEvidence(issueKey);
@@ -19,6 +22,7 @@ resolver.define('getEvidence', async ({ payload, context }) => {
 
 // Runs the checks over a list of changes and returns the exceptions list, worst first.
 resolver.define('runChecks', async ({ payload }) => {
+  runAsUser();
   const keys = payload.keys || [];
   const results = await mapLimit(keys, 4, async (key) => runChecks(await buildEvidence(key)));
   results.sort((a, b) => b.exceptionCount - a.exceptionCount || a.key.localeCompare(b.key));
@@ -30,6 +34,7 @@ resolver.define('runChecks', async ({ payload }) => {
 // Builds the whole pack for a period and attaches it as a PDF to an "Evidence pack" issue in the
 // project, so the pack lives in Jira with its own audit trail. Returns where to find it.
 resolver.define('exportPack', async ({ payload, context }) => {
+  runAsUser();
   const projectKey = payload.projectKey || context.extension?.project?.key;
   const { start, end, sampleSize, seed, standard } = payload;
   if (!projectKey || !start || !end) throw new Error('Project, start and end are required');
@@ -59,6 +64,13 @@ resolver.define('exportPack', async ({ payload, context }) => {
   const packIssue = await createPackIssue({ projectKey, meta, sample, checks, fileName });
   const attachment = await attachPdf(packIssue.key, fileName, pdfBytes);
   return { issueKey: packIssue.key, fileName, size: pdfBytes.length, attachmentUrl: attachment?.content ?? null, sample: sample.map((c) => c.key), totalExceptions: checks.totalExceptions };
+});
+
+// Runs the reminder sweep for this project now, instead of waiting for the daily schedule.
+resolver.define('remindOwners', async ({ payload, context }) => {
+  const projectKey = payload.projectKey || context.extension?.project?.key;
+  if (!projectKey) throw new Error('No project key in context');
+  return sweepReminders({ projectKey });
 });
 
 const STANDARD_LABELS = {
@@ -124,6 +136,7 @@ async function mapLimit(items, limit, fn) {
 
 // Builds the change population for a period and draws the reproducible sample.
 resolver.define('listChanges', async ({ payload, context }) => {
+  runAsUser();
   const projectKey = payload.projectKey || context.extension?.project?.key;
   if (!projectKey) throw new Error('No project key in context');
   const { start, end, sampleSize, seed } = payload;

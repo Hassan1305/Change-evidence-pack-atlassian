@@ -1,6 +1,7 @@
 // Builds the full evidence record for one change: people, approvals, plans, and the ordered
 // timeline of everything that happened to it. Used by the issue panel, the checks and the export.
-import api, { route } from '@forge/api';
+import { route } from '@forge/api';
+import { jiraClient } from './client';
 import { getFieldIds } from './fields';
 import { adfToText } from '../adf';
 import { fetchLinks } from './links';
@@ -122,14 +123,14 @@ async function getAllChangelog(issueKey) {
 // Approvals only exist for Jira Service Management requests. A 404 means "not a JSM request",
 // which we treat as "no approvals" rather than an error.
 async function getApprovals(issueKey) {
-  const res = await api.asUser().requestJira(route`/rest/servicedeskapi/request/${issueKey}/approval?limit=50`);
+  const res = await jiraClient().requestJira(route`/rest/servicedeskapi/request/${issueKey}/approval?limit=50`);
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`Approvals failed: ${res.status} ${await res.text()}`);
   return (await res.json()).values || [];
 }
 
 async function getJson(path) {
-  const res = await api.asUser().requestJira(path, { headers: { Accept: 'application/json' } });
+  const res = await jiraClient().requestJira(path, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   return res.json();
 }

@@ -1,6 +1,7 @@
 // Looks up custom field IDs by name, because IDs such as customfield_10005 differ between sites.
 // The result is cached per function invocation container, so repeated calls are cheap.
-import api, { route } from '@forge/api';
+import { route } from '@forge/api';
+import { jiraClient } from './client';
 
 // Field names as created by the JSM "IT service management" template.
 const FIELD_NAMES = {
@@ -23,7 +24,7 @@ let cache = null;
 
 export async function getFieldIds() {
   if (cache) return cache;
-  const res = await api.asUser().requestJira(route`/rest/api/3/field`);
+  const res = await jiraClient().requestJira(route`/rest/api/3/field`);
   if (!res.ok) throw new Error(`Field lookup failed: ${res.status}`);
   const all = await res.json();
   const ids = {};

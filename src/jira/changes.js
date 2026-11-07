@@ -1,5 +1,6 @@
 // Fetches the population of change requests for an audit period.
-import api, { route } from '@forge/api';
+import { route } from '@forge/api';
+import { jiraClient } from './client';
 import { getFieldIds } from './fields';
 
 const PAGE_SIZE = 100;
@@ -16,7 +17,7 @@ export async function fetchChanges({ projectKey, start, end }) {
   let nextPageToken;
   do {
     const body = { jql, fields, maxResults: PAGE_SIZE, ...(nextPageToken ? { nextPageToken } : {}) };
-    const res = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
+    const res = await jiraClient().requestJira(route`/rest/api/3/search/jql`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(body),
