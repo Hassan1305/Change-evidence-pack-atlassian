@@ -3,6 +3,7 @@
 import api, { route } from '@forge/api';
 import { getFieldIds } from './fields';
 import { adfToText } from '../adf';
+import { fetchLinks } from './links';
 
 export async function buildEvidence(issueKey) {
   const f = await getFieldIds();
@@ -12,6 +13,7 @@ export async function buildEvidence(issueKey) {
     getApprovals(issueKey),
     getJson(route`/rest/api/3/issue/${issueKey}/comment?orderBy=created&maxResults=100`).then((r) => r.comments),
   ]);
+  const links = await fetchLinks(issue.id, issue.key);
 
   const fields = issue.fields;
   const person = (u) => (u ? { accountId: u.accountId, name: u.displayName } : null);
@@ -51,6 +53,7 @@ export async function buildEvidence(issueKey) {
       approvers: (a.approvers || []).map((x) => ({ accountId: x.approver?.accountId, name: x.approver?.displayName, decision: x.approverDecision })),
     })),
     comments: comments.map((c) => ({ id: c.id, created: c.created, author: person(c.author), body: c.body, text: adfToText(c.body) })),
+    links,
     fieldLabels: {
       [f.implementationPlan]: 'Implementation plan',
       [f.backoutPlan]: 'Backout plan',

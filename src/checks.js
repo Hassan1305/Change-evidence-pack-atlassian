@@ -71,6 +71,16 @@ export function runChecks(ev) {
       if (hasText(ev.plans.backout)) return { passed: true, detail: 'Backout plan field is filled in.' };
       return { passed: false, detail: 'Backout plan field is empty. No rollback or fall-back procedure recorded.' };
     }),
+
+    check('no-linked-change', 'Code change and deployment linked', ['iso27001', 'soc2', 'dora'], () => {
+      if (notImplemented || ev.statusCategory !== 'done') return { passed: true, detail: 'Not applicable until the change is complete.' };
+      const links = ev.links || [];
+      const prs = links.filter((l) => l.kind === 'pull-request');
+      const deploys = links.filter((l) => l.kind === 'deployment');
+      if (prs.length && deploys.length) return { passed: true, detail: `${prs.length} pull request(s) and ${deploys.length} deployment(s) linked.` };
+      const missing = [!prs.length && 'no pull request or commit', !deploys.length && 'no deployment'].filter(Boolean).join(' and ');
+      return { passed: false, detail: `Change is complete but ${missing} is linked to it, so the implemented change cannot be traced to the record.` };
+    }),
   ];
 
   const exceptions = findings.filter((f) => !f.passed);

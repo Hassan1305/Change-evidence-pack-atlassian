@@ -73,7 +73,7 @@ export async function renderPack({ meta, population, sample, checks, evidence })
     w.kv('Approvers on record', `change managers: ${names(ev.changeManagers)}; CAB: ${names(ev.cab)}`);
     w.kv('Implemented by', `${ev.implementer?.name || 'unassigned'}${ev.actualStart ? `, started ${when(ev.actualStart)}` : ''}${ev.actualEnd ? `, finished ${when(ev.actualEnd)}` : ''}`);
     w.kv('Planned window', ev.plannedStart ? `${when(ev.plannedStart)} to ${when(ev.plannedEnd)}` : 'not recorded');
-    w.kv('Linked code change and deployment', ev.links?.length ? ev.links.join('; ') : 'none recorded on the change');
+    w.kv('Linked code change and deployment', ev.links?.length ? ev.links.map((l) => `${l.kind.replace('-', ' ')}: ${l.title} ${l.url}`).join('; ') : 'none recorded on the change');
 
     w.h2('Check results');
     for (const f of result?.findings || []) {
@@ -120,6 +120,7 @@ const labelFor = (id) =>
     'stale-approval': 'scope changed after approval',
     'no-test-plan': 'no testing recorded',
     'no-rollback-plan': 'no rollback plan',
+    'no-linked-change': 'no linked code change or deployment',
   })[id] || id;
 
 const when = (iso) => (iso ? iso.replace('T', ' ').slice(0, 16) : '');

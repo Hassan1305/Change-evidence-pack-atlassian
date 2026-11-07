@@ -136,9 +136,29 @@ async function approveBoth(key) {
   await decide(key, 'approve'); // CAB -> Awaiting implementation
 }
 
+// Fake Bitbucket links so the evidence can show the code change and the deployment.
+let linkCounter = 400;
+async function linkCodeAndDeployment(key) {
+  const n = ++linkCounter;
+  const repo = 'https://bitbucket.org/example-payments/platform';
+  await jira('POST', `/rest/api/3/issue/${key}/remotelink`, {
+    globalId: `demo-pr-${key}`,
+    application: { type: 'com.atlassian.bitbucket', name: 'Bitbucket' },
+    relationship: 'pull request',
+    object: { url: `${repo}/pull-requests/${n}`, title: `Pull request #${n}: ${key} (merged)`, status: { resolved: true } },
+  });
+  await jira('POST', `/rest/api/3/issue/${key}/remotelink`, {
+    globalId: `demo-deploy-${key}`,
+    application: { type: 'com.atlassian.bitbucket', name: 'Bitbucket Pipelines' },
+    relationship: 'deployment',
+    object: { url: `${repo}/deployments/${n + 1000}`, title: `Deployment to production: release ${n + 1000} (successful)`, status: { resolved: true } },
+  });
+}
+
 async function implement(key, c) {
   await transition(key, 'Start implementation');
   if (c.deployNote) await comment(key, c.deployNote);
+  if (c.links !== false) await linkCodeAndDeployment(key);
   if (c.testNote) await comment(key, c.testNote);
   await setFields(key, { [F.actualStart]: c.actualStart ?? hoursAgo(0), [F.actualEnd]: hoursAgo(0) });
   await transition(key, 'Change completed');
@@ -245,7 +265,7 @@ const scenarios = [
     testNote: 'Nightly run completed in 41 minutes, previously 58.',
   },
   {
-    id: 'no-testing', mode: 'complete',
+    id: 'no-testing', mode: 'complete', links: false,
     summary: 'Change chargeback alert threshold from 0.9% to 0.75%',
     description: 'Tighten the chargeback ratio alert to match the new scheme threshold.',
     requester: 'cassi', implementer: 'cassi', risk: 'Low', reason: 'Other',

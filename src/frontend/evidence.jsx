@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import ForgeReconciler, {
   AdfRenderer,
   DynamicTable,
+  Em,
   Heading,
+  Link,
   Inline,
   Lozenge,
   SectionMessage,
@@ -59,6 +61,7 @@ const App = () => {
       <People data={data} />
       <Approvals approvals={data.approvals} />
       <Timeline events={data.timeline} />
+      <Links links={data.links} />
       <Plans plans={data.plans} />
     </Stack>
   );
@@ -160,6 +163,24 @@ const Timeline = ({ events }) => {
     </Stack>
   );
 };
+
+const Links = ({ links }) => (
+  <Stack space="space.100">
+    <Heading as="h4">Linked code change and deployment</Heading>
+    {!links || links.length === 0 ? (
+      <SectionMessage appearance="warning" title="No pull request or deployment linked">
+        <Text>Nothing in the development panel or the remote links of this change.</Text>
+      </SectionMessage>
+    ) : (
+      links.map((l, i) => (
+        <Text key={`${l.url}-${i}`}>
+          <Lozenge appearance={l.kind === 'deployment' ? 'success' : 'inprogress'}>{l.kind.replace('-', ' ')}</Lozenge>{' '}
+          <Link href={l.url}>{l.title}</Link> <Em>via {l.source}</Em>
+        </Text>
+      ))
+    )}
+  </Stack>
+);
 
 const Plans = ({ plans }) => (
   <Stack space="space.200">

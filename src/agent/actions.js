@@ -86,6 +86,7 @@ export async function getChangeEvidence(payload) {
     checks: checks.findings.map((f) => ({ check: f.title, passed: f.passed, detail: f.detail, controls: f.controls.map((c) => c.label) })),
     exceptionCount: checks.exceptionCount,
     timeline: ev.timeline.map((e) => `${e.at.slice(0, 16).replace('T', ' ')} ${e.type}: ${e.detail}${e.actor ? ` (${e.actor})` : ''}`),
+    linkedCodeAndDeployments: ev.links.map((l) => ({ kind: l.kind, title: l.title, url: l.url, source: l.source })),
     link: `/browse/${ev.key}`,
   };
 }
@@ -107,7 +108,7 @@ export function describeControls() {
 
 // ---- helpers --------------------------------------------------------------------------------
 
-const CHECK_IDS = ['no-approval', 'approval-after-work-started', 'approver-is-implementer', 'stale-approval', 'no-test-plan', 'no-rollback-plan'];
+const CHECK_IDS = ['no-approval', 'approval-after-work-started', 'approver-is-implementer', 'stale-approval', 'no-test-plan', 'no-rollback-plan', 'no-linked-change'];
 
 function normaliseCheckId(raw) {
   if (!raw) return null;
@@ -118,6 +119,7 @@ function normaliseCheckId(raw) {
   if (/(stale|scope)/.test(s)) return 'stale-approval';
   if (/test/.test(s)) return 'no-test-plan';
   if (/(rollback|backout|fall-?back)/.test(s)) return 'no-rollback-plan';
+  if (/(link|pull request|commit|deploy|trace)/.test(s)) return 'no-linked-change';
   if (/approv/.test(s)) return 'no-approval';
   return null;
 }
