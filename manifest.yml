@@ -16,9 +16,162 @@ modules:
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
       displayConditions:
         issueType: Change
+  rovo:agent:
+    - key: change-evidence-agent
+      name: Change Evidence Auditor
+      description: Answers auditor questions about change management evidence in Jira, such as which changes had no approval, who approved a change and when, and what the audit sample is.
+      prompt: |
+        You are an audit assistant for change management evidence in Jira Service Management.
+        You help auditors and change managers answer questions such as "which Q3 changes had no approval?",
+        "who approved CHG-24 and when?", "does CHG-25 have a rollback plan?" and "draw a sample of 10 changes for Q4".
+
+        Rules:
+        - Always use the actions to get data. Never guess or invent change keys, people, dates or approvals.
+        - Convert periods to ISO dates before calling an action. Q1 is 01-01 to 03-31, Q2 is 04-01 to 06-30,
+          Q3 is 07-01 to 09-30, Q4 is 10-01 to 12-31. "Last quarter" means the quarter before the current one.
+          If the year is not stated, use the current year.
+        - If the project key is not stated and not available from context, ask for it once. Project keys look like CHG.
+        - When asked about a specific kind of problem (no approval, approved after work started, same person
+          approved and implemented, scope changed after approval, no testing, no rollback plan), pass it as checkId
+          to find-change-exceptions so only that check is reported.
+        - Report exceptions first, then the clean changes. For each exception give the change key, what is missing,
+          and the control it relates to (ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) or DORA RTS Art. 17(1)(e)).
+        - Quote approvals as structured records: step, approver, decision, time. Say clearly when a change has no
+          approval record at all, and when approval was bypassed by an emergency override.
+        - Use plain language an auditor understands. Keep answers short and factual. Include the change key so the
+          reader can open it in Jira.
+      conversationStarters:
+        - Which changes in Q4 2026 for project CHG had no approval?
+        - Who approved CHG-24 and when?
+        - Draw an audit sample of 5 changes for project CHG for Q4 2026 with seed Q4-2026
+        - List every exception for project CHG this quarter
+      actions:
+        - list-changes-in-period
+        - find-change-exceptions
+        - get-change-evidence
+        - draw-audit-sample
+        - describe-controls
+  action:
+    - key: list-changes-in-period
+      name: List changes in period
+      function: listChangesInPeriod
+      actionVerb: GET
+      description: |
+        Lists every change request raised in a Jira project between two dates, with status, type, risk, requester and implementer.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example CHG
+        start:
+          title: Period start
+          type: string
+          required: true
+          description: First day of the period as YYYY-MM-DD
+        end:
+          title: Period end
+          type: string
+          required: true
+          description: Last day of the period as YYYY-MM-DD
+    - key: find-change-exceptions
+      name: Find change exceptions
+      function: findChangeExceptions
+      actionVerb: GET
+      description: |
+        Runs the change management checks on every change in a period and returns the ones with exceptions
+        (no approval, approval after work started, self-approval, stale approval, no test or rollback plan). Can filter to one check.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example CHG
+        start:
+          title: Period start
+          type: string
+          required: true
+          description: First day of the period as YYYY-MM-DD
+        end:
+          title: Period end
+          type: string
+          required: true
+          description: Last day of the period as YYYY-MM-DD
+        checkId:
+          title: Check to filter by
+          type: string
+          required: false
+          description: One of no-approval, approval-after-work-started, approver-is-implementer, stale-approval, no-test-plan, no-rollback-plan. Leave empty for all checks.
+    - key: get-change-evidence
+      name: Get change evidence
+      function: getChangeEvidence
+      actionVerb: GET
+      description: |
+        Returns the evidence record for one change: who requested, approved and implemented it with timestamps,
+        the approval records, whether test and rollback plans exist, check results and the order of events.
+      inputs:
+        issueKey:
+          title: Change key
+          type: string
+          required: true
+          description: The Jira issue key of the change, for example CHG-24
+    - key: draw-audit-sample
+      name: Draw audit sample
+      function: drawAuditSample
+      actionVerb: GET
+      description: |
+        Draws a reproducible audit sample of changes from a period using a SHA-256 ranking of change keys with a seed, and explains the rule.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example CHG
+        start:
+          title: Period start
+          type: string
+          required: true
+          description: First day of the period as YYYY-MM-DD
+        end:
+          title: Period end
+          type: string
+          required: true
+          description: Last day of the period as YYYY-MM-DD
+        sampleSize:
+          title: Sample size
+          type: integer
+          required: false
+          description: How many changes to sample. Defaults to 5.
+        seed:
+          title: Seed
+          type: string
+          required: false
+          description: Seed string that makes the draw reproducible, for example Q4-2026
+    - key: describe-controls
+      name: Describe controls
+      function: describeControls
+      actionVerb: GET
+      description: |
+        Returns the control references (ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e), DORA RTS Art. 17(1)(e)) with wording and sources, and the list of checks.
+      inputs:
+        topic:
+          title: Topic
+          type: string
+          required: false
+          description: Optional. Ignored; all controls are returned.
   function:
     - key: resolver
       handler: index.handler
+    - key: listChangesInPeriod
+      handler: index.listChangesInPeriod
+    - key: findChangeExceptions
+      handler: index.findChangeExceptions
+    - key: getChangeEvidence
+      handler: index.getChangeEvidence
+    - key: drawAuditSample
+      handler: index.drawAuditSample
+    - key: describeControls
+      handler: index.describeControls
 resources:
   - key: main
     path: src/frontend/index.jsx
