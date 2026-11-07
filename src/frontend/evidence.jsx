@@ -1,0 +1,161 @@
+import React, { useEffect, useState } from 'react';
+import ForgeReconciler, {
+  AdfRenderer,
+  DynamicTable,
+  Heading,
+  Inline,
+  Lozenge,
+  SectionMessage,
+  Spinner,
+  Stack,
+  Strong,
+  Text,
+  useProductContext,
+} from '@forge/react';
+import { invoke } from '@forge/bridge';
+
+const when = (iso) => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
+const names = (list) => (list && list.length ? list.map((p) => p.name).join(', ') : 'none');
+
+const decisionAppearance = { approved: 'success', declined: 'removed', pending: 'inprogress' };
+const eventAppearance = (type) =>
+  type.startsWith('approval-approved') ? 'success'
+    : type.startsWith('approval-declined') ? 'removed'
+      : type === 'transition' ? 'inprogress'
+        : type === 'field-change' ? 'moved'
+          : type === 'work-started' || type === 'work-finished' ? 'new'
+            : 'default';
+
+const App = () => {
+  const context = useProductContext();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!context) return;
+    invoke('getEvidence', { issueKey: context.extension?.issue?.key })
+      .then(setData)
+      .catch((e) => setError(e.message || String(e)));
+  }, [context]);
+
+  if (error) {
+    return (
+      <SectionMessage appearance="error" title="Could not load evidence">
+        <Text>{error}</Text>
+      </SectionMessage>
+    );
+  }
+  if (!data) return <Spinner label="Collecting evidence" />;
+
+  return (
+    <Stack space="space.300">
+      <Inline space="space.100" shouldWrap>
+        <Lozenge appearance="inprogress">{data.changeType || 'Change'}</Lozenge>
+        <Lozenge appearance={data.risk === 'High' || data.risk === 'Critical' ? 'removed' : 'default'}>Risk: {data.risk || 'n/a'}</Lozenge>
+        <Lozenge appearance={data.statusCategory === 'done' ? 'success' : 'default'}>{data.status}</Lozenge>
+      </Inline>
+
+      <People data={data} />
+      <Approvals approvals={data.approvals} />
+      <Timeline events={data.timeline} />
+      <Plans plans={data.plans} />
+    </Stack>
+  );
+};
+
+const People = ({ data }) => (
+  <Stack space="space.100">
+    <Heading as="h4">Who did what</Heading>
+    <Text><Strong>Requested by:</Strong> {data.requester?.name || 'unknown'} on {when(data.created)}</Text>
+    <Text><Strong>Approvers on record:</Strong> change managers {names(data.changeManagers)}; CAB {names(data.cab)}</Text>
+    <Text><Strong>Implemented by:</Strong> {data.implementer?.name || 'unassigned'}{data.actualStart ? `, started ${when(data.actualStart)}` : ''}{data.actualEnd ? `, finished ${when(data.actualEnd)}` : ''}</Text>
+    <Text><Strong>Planned window:</Strong> {data.plannedStart ? `${when(data.plannedStart)} to ${when(data.plannedEnd)}` : 'not recorded'}</Text>
+  </Stack>
+);
+
+const Approvals = ({ approvals }) => {
+  const head = {
+    cells: [
+      { key: 'step', content: 'Approval step' },
+      { key: 'approver', content: 'Approver' },
+      { key: 'decision', content: 'Decision' },
+      { key: 'requested', content: 'Requested' },
+      { key: 'completed', content: 'Decided' },
+    ],
+  };
+  const rows = approvals.map((a) => ({
+    key: a.id,
+    cells: [
+      { key: 'step', content: a.name },
+      { key: 'approver', content: a.approvers.filter((x) => x.decision !== 'pending').map((x) => x.name).join(', ') || a.approvers.map((x) => x.name).join(', ') || 'none' },
+      { key: 'decision', content: <Lozenge appearance={decisionAppearance[a.decision] || 'default'}>{a.decision}</Lozenge> },
+      { key: 'requested', content: when(a.requested) },
+      { key: 'completed', content: when(a.completed) || 'not yet' },
+    ],
+  }));
+  return (
+    <Stack space="space.100">
+      <Heading as="h4">Approvals (structured records)</Heading>
+      {approvals.length === 0 ? (
+        <SectionMessage appearance="warning" title="No approval record">
+          <Text>This change has no Jira Service Management approval record.</Text>
+        </SectionMessage>
+      ) : (
+        <DynamicTable head={head} rows={rows} />
+      )}
+    </Stack>
+  );
+};
+
+const Timeline = ({ events }) => {
+  const head = {
+    cells: [
+      { key: 'at', content: 'When', width: 16 },
+      { key: 'type', content: 'Event', width: 18 },
+      { key: 'actor', content: 'By', width: 18 },
+      { key: 'detail', content: 'Detail' },
+    ],
+  };
+  const rows = events.map((e, i) => ({
+    key: `${i}-${e.at}`,
+    cells: [
+      { key: 'at', content: when(e.at) },
+      { key: 'type', content: <Lozenge appearance={eventAppearance(e.type)}>{e.type.replace(/-/g, ' ')}</Lozenge> },
+      { key: 'actor', content: e.actor || 'system' },
+      { key: 'detail', content: e.detail },
+    ],
+  }));
+  return (
+    <Stack space="space.100">
+      <Heading as="h4">Order of events</Heading>
+      <DynamicTable head={head} rows={rows} />
+    </Stack>
+  );
+};
+
+const Plans = ({ plans }) => (
+  <Stack space="space.200">
+    <Plan title="Implementation plan" doc={plans.implementation} />
+    <Plan title="Test plan" doc={plans.test} />
+    <Plan title="Rollback (backout) plan" doc={plans.backout} />
+  </Stack>
+);
+
+const Plan = ({ title, doc }) => (
+  <Stack space="space.050">
+    <Heading as="h4">{title}</Heading>
+    {doc ? (
+      <AdfRenderer document={doc} />
+    ) : (
+      <SectionMessage appearance="warning" title={`${title} not recorded`}>
+        <Text>The field is empty on this change.</Text>
+      </SectionMessage>
+    )}
+  </Stack>
+);
+
+ForgeReconciler.render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

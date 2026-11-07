@@ -140,7 +140,7 @@ async function implement(key, c) {
   await transition(key, 'Start implementation');
   if (c.deployNote) await comment(key, c.deployNote);
   if (c.testNote) await comment(key, c.testNote);
-  await setFields(key, { [F.actualStart]: c.actualStart ?? hoursAgo(1), [F.actualEnd]: hoursAgo(0) });
+  await setFields(key, { [F.actualStart]: c.actualStart ?? hoursAgo(0), [F.actualEnd]: hoursAgo(0) });
   await transition(key, 'Change completed');
 }
 
