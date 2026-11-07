@@ -1,0 +1,20 @@
+modules:
+  jira:projectPage:
+    - key: change-evidence-pack-hello-world-project-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: change-evidence-pack
+  function:
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/a1abef58-eb29-43ae-8a81-e48ae0b674c2

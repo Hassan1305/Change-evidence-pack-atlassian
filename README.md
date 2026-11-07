@@ -7,3 +7,14 @@ reproducible sampling, per-change evidence pages, automatic control checks, exce
 PDF/ZIP export, a Rovo agent for auditor questions, and continuous reminders for owners.
 
 All demo data is fake.
+
+## Quick start
+
+```
+npm install
+forge deploy
+forge install
+forge tunnel
+```
+
+Frontend: `src/frontend/index.jsx`. Resolvers: `src/resolvers/index.js`.
