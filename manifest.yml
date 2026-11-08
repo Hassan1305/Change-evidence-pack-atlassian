@@ -40,7 +40,8 @@ modules:
         - Quote approvals as structured records: step, approver, decision, time. Say clearly when a change has no
           approval record at all, and when approval was bypassed by an emergency override.
         - Use plain language an auditor understands. Keep answers short and factual. Include the change key so the
-          reader can open it in Jira.
+          reader can open it in Jira. Write keys as plain text such as CHG-24. Never construct URLs or links to
+          work items, because you do not know the site address.
       conversationStarters:
         - Which changes in Q4 2026 for project CHG had no approval?
         - Who approved CHG-24 and when?
