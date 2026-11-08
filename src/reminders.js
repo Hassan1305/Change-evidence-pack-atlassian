@@ -9,6 +9,7 @@ import { jiraClient, runAsApp } from './jira/client';
 import { buildEvidence } from './jira/evidence';
 import { runChecks } from './checks';
 import { CONTROLS } from './controls';
+import { syncEvidenceDocuments } from './graph/sync';
 
 const PROPERTY_KEY = 'change-evidence-pack';
 const COOLDOWN_DAYS = 7;
@@ -39,14 +40,17 @@ export async function sweepReminders({ projectKey } = {}) {
   if (!res.ok) throw new Error(`Reminder search failed: ${res.status} ${await res.text()}`);
   const { issues } = await res.json();
 
-  const summary = { checked: 0, reminded: [], skipped: [] };
+  const summary = { checked: 0, reminded: [], skipped: [], graph: null };
+  const forGraph = [];
   for (const issue of issues) {
     const result = await remindForIssue(issue.key);
     summary.checked++;
     if (result.sent.length) summary.reminded.push({ key: issue.key, checks: result.sent });
     else summary.skipped.push(issue.key);
+    forGraph.push({ evidence: result.evidence, checks: result.checks });
   }
-  console.log(`Reminder sweep: ${summary.checked} checked, ${summary.reminded.length} reminded`);
+  summary.graph = await syncEvidenceDocuments(forGraph).catch((e) => ({ synced: 0, error: e.message }));
+  console.log(`Reminder sweep: ${summary.checked} checked, ${summary.reminded.length} reminded, graph ${JSON.stringify(summary.graph)}`);
   return summary;
 }
 
@@ -55,7 +59,7 @@ export async function remindForIssue(issueKey) {
   runAsApp();
   const ev = await buildEvidence(issueKey);
   const checks = runChecks(ev);
-  if (checks.notImplemented || checks.exceptionCount === 0) return { key: issueKey, sent: [] };
+  if (checks.notImplemented || checks.exceptionCount === 0) return { key: issueKey, sent: [], evidence: ev, checks };
 
   const state = (await getProperty(issueKey)) || { reminders: {} };
   const now = Date.now();
@@ -63,12 +67,12 @@ export async function remindForIssue(issueKey) {
     const last = state.reminders[f.id];
     return !last || now - new Date(last).getTime() > COOLDOWN_DAYS * 86400_000;
   });
-  if (due.length === 0) return { key: issueKey, sent: [] };
+  if (due.length === 0) return { key: issueKey, sent: [], evidence: ev, checks };
 
   await postComment(issueKey, reminderBody(ev, due));
   for (const f of due) state.reminders[f.id] = new Date(now).toISOString();
   await setProperty(issueKey, state);
-  return { key: issueKey, sent: due.map((f) => f.id) };
+  return { key: issueKey, sent: due.map((f) => f.id), evidence: ev, checks };
 }
 
 function reminderBody(ev, findings) {

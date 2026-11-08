@@ -1,6 +1,7 @@
 // Background entry points: the daily sweep and the per-update nudge.
 import { route } from '@forge/api';
 import { sweepReminders, remindForIssue } from './reminders';
+import { syncEvidenceDocuments } from './graph/sync';
 import { jiraClient, runAsApp } from './jira/client';
 
 async function issueTypeName(key) {
@@ -23,5 +24,6 @@ export async function onChangeUpdated(event) {
   const typeName = event?.issue?.fields?.issuetype?.name ?? (await issueTypeName(key));
   if (typeName !== 'Change') return;
   const result = await remindForIssue(key);
+  await syncEvidenceDocuments([{ evidence: result.evidence, checks: result.checks }]).catch((e) => console.warn(`Graph sync failed for ${key}: ${e.message}`));
   console.log(`Change ${key} updated: ${result.sent.length ? `reminded about ${result.sent.join(', ')}` : 'nothing to remind'}`);
 }
