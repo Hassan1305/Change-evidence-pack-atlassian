@@ -56,7 +56,7 @@ export async function syncPackDocument({ issueKey, fileName, meta, sample, check
     createdAt: now,
     text,
     labels: ['change-evidence-pack', meta.projectKey, 'evidence-pack'],
-    category: 'pdf',
+    category: 'PDF',
   });
   return push([doc], connection.connectionId);
 }
@@ -90,7 +90,7 @@ function evidenceDocument(ev, checks, baseUrl) {
     createdAt: ev.created,
     text: lines.join('\n'),
     labels: ['change-evidence', ev.key.split('-')[0], checks.exceptionCount ? 'has-exceptions' : 'no-exceptions', ...checks.exceptions.map((f) => f.id)],
-    category: 'document',
+    category: 'DOCUMENT',
   });
 }
 

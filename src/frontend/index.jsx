@@ -311,7 +311,8 @@ const Export = ({ params, sampleCount }) => {
   );
 };
 
-// Continuous collection: nag owners now instead of waiting for the daily sweep.
+// Continuous collection: nag owners now instead of waiting for the daily sweep. The sweep runs
+// on a queue, so the page polls for the stored result.
 const Reminders = ({ projectKey }) => {
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState(null);
@@ -320,8 +321,19 @@ const Reminders = ({ projectKey }) => {
   const run = async () => {
     setLoading(true);
     setError(null);
+    setSummary(null);
     try {
-      setSummary(await invoke('remindOwners', { projectKey }));
+      const { queuedAt } = await invoke('remindOwners', { projectKey });
+      for (let i = 0; i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const last = await invoke('getLastSweep', { projectKey });
+        if (last && last.queuedAt === queuedAt && last.status !== 'queued') {
+          if (last.status === 'failed') throw new Error(last.error || 'Sweep failed');
+          setSummary(last.summary);
+          return;
+        }
+      }
+      throw new Error('The sweep is still running. Check back in a minute.');
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -329,17 +341,25 @@ const Reminders = ({ projectKey }) => {
     }
   };
 
+  const graphLine = (g) => {
+    if (!g) return '';
+    if (g.error) return ` Teamwork Graph: ${g.error}`;
+    if (g.reason) return ` Teamwork Graph: ${g.reason}.`;
+    return ` Teamwork Graph: ${g.synced} evidence document(s) synced${g.rejected?.length ? `, ${g.rejected.length} rejected` : ''}.`;
+  };
+
   return (
     <Stack space="space.200">
       <Heading as="h3">Continuous collection</Heading>
       <Text>
-        Every day, and whenever a change is updated, the app checks open and recently completed changes and comments
-        on each one that is missing evidence, mentioning the owner and saying what to fix and which control it affects.
-        One reminder per missing item per week.
+        Every day, and whenever a change is updated, the app checks open and recently completed changes, comments on
+        each one that is missing evidence (mentioning the owner, what to fix and which control it affects), and
+        publishes each change's evidence record to the Teamwork Graph so Rovo can find it. One reminder per missing
+        item per week.
       </Text>
       <Inline>
         <Button onClick={run} isDisabled={loading}>
-          {loading ? 'Checking changes...' : 'Remind owners now'}
+          {loading ? 'Sweeping changes...' : 'Remind owners now'}
         </Button>
       </Inline>
       {error && (
@@ -353,6 +373,7 @@ const Reminders = ({ projectKey }) => {
             {summary.reminded.length
               ? summary.reminded.map((r) => `${r.key}: ${r.checks.map((c) => c.replace(/-/g, ' ')).join(', ')}`).join('; ')
               : 'Nothing missing, or every missing item was already reminded this week.'}
+            {graphLine(summary.graph)}
           </Text>
         </SectionMessage>
       )}

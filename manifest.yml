@@ -194,7 +194,14 @@ modules:
       datasource:
         onConnectionChange:
           function: onConnectionChange
+  consumer:
+    - key: reminder-sweep-consumer
+      queue: reminder-sweep
+      function: sweepConsumer
   function:
+    - key: sweepConsumer
+      handler: index.sweepConsumer
+      timeoutSeconds: 600
     - key: onConnectionChange
       handler: index.onConnectionChange
     - key: dailyReminderSweep

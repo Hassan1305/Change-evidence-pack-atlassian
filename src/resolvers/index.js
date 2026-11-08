@@ -7,7 +7,7 @@ import { buildEvidence } from '../jira/evidence';
 import { runChecks } from '../checks';
 import { CONTROLS } from '../controls';
 import { runAsUser } from '../jira/client';
-import { sweepReminders } from '../reminders';
+import { enqueueSweep, getLastSweep } from '../queue';
 import { syncEvidenceDocuments, syncPackDocument, getConnection } from '../graph/sync';
 
 const resolver = new Resolver();
@@ -81,7 +81,13 @@ resolver.define('getGraphStatus', async () => {
 resolver.define('remindOwners', async ({ payload, context }) => {
   const projectKey = payload.projectKey || context.extension?.project?.key;
   if (!projectKey) throw new Error('No project key in context');
-  return sweepReminders({ projectKey });
+  return enqueueSweep({ projectKey });
+});
+
+// Result of the last sweep for this project, written by the queue consumer.
+resolver.define('getLastSweep', async ({ payload, context }) => {
+  const projectKey = payload.projectKey || context.extension?.project?.key;
+  return getLastSweep({ projectKey });
 });
 
 const STANDARD_LABELS = {
