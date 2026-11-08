@@ -51,6 +51,15 @@ modules:
         - get-change-evidence
         - draw-audit-sample
         - describe-controls
+  rovo:mcp:
+    - key: change-evidence-mcp
+      name: Change Evidence Pack MCP
+      tools:
+        - list-changes-in-period
+        - find-change-exceptions
+        - get-change-evidence
+        - draw-audit-sample
+        - describe-controls
   action:
     - key: list-changes-in-period
       name: List changes in period
