@@ -13,13 +13,14 @@ modules:
         function: resolver
       render: native
       title: Change evidence
-      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:icons;evidence.svg
       displayConditions:
         issueType: Change
   rovo:agent:
     - key: change-evidence-agent
       name: Change Evidence Auditor
       description: Answers auditor questions about change management evidence in Jira, such as which changes had no approval, who approved a change and when, and what the audit sample is.
+      icon: resource:icons;evidence.svg
       prompt: |
         You are an audit assistant for change management evidence in Jira Service Management.
         You help auditors and change managers answer questions such as "which Q3 changes had no approval?",
@@ -187,8 +188,8 @@ modules:
         syncFidelity: upsert
         supportsIncrementalSync: true
       icons:
-        light: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
-        dark: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+        light: resource:icons;evidence.svg
+        dark: resource:icons;evidence-dark.svg
       objectTypes:
         - atlassian:document
       datasource:
@@ -226,6 +227,8 @@ resources:
     path: src/frontend/index.jsx
   - key: evidence
     path: src/frontend/evidence.jsx
+  - key: icons
+    path: static/icons
 permissions:
   scopes:
     - read:jira-work
