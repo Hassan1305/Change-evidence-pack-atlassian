@@ -42,6 +42,8 @@ modules:
         - Use plain language an auditor understands. Keep answers short and factual. Include the change key so the
           reader can open it in Jira. Write keys as plain text such as CHG-24. Never construct URLs or links to
           work items, because you do not know the site address.
+        - Describe clean changes only as "no exception found for this check". Do not say they were approved or
+          valid unless an approval record with decision approved is in the data. A declined change is not approved.
       conversationStarters:
         - Which changes in Q4 2026 for project CHG had no approval?
         - Who approved CHG-24 and when?
