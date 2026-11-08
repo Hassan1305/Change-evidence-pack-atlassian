@@ -1,0 +1,129 @@
+# Judge setup
+
+This guide gets Change Evidence Pack running on your own Jira site in about 15 minutes. All demo data is fake.
+
+Install link: INSTALL_LINK_TBD
+
+## What you need
+
+- A Jira Cloud site where you are a site admin. A free or developer site works.
+- Jira Service Management on that site (the app reads JSM approval records).
+- For optional seeding: an Atlassian API token for your account.
+- To install from source instead of the link: Forge CLI 15 and Node 24.
+
+## 1. Install the app
+
+Using the link:
+
+1. Open INSTALL_LINK_TBD.
+2. Choose your site and select Jira as the product.
+3. Accept the permissions. The scopes are listed in the README with the reason for each.
+
+From source (alternative):
+
+```
+git clone <repo URL>
+cd change-evidence-pack
+npm install
+forge login
+forge deploy
+forge install -p Jira
+```
+
+`forge register` is not needed with the install link. From source, run it only if you want your own app id.
+
+## 2. Create a JSM project with the Change work type
+
+1. In Jira, go to Projects > Create project.
+2. Choose Service management, then the IT service management template.
+3. Name it "Payments Platform Changes" and use the key CHG. The template includes the Change work type.
+
+Or use the script (see step 4).
+
+## 3. Wire the approval steps in the change workflow
+
+The app reads JSM approval records. They exist only if the workflow has approval steps.
+
+1. Open the CHG project, then Project settings > Workflows (or Work types > Change > Workflow).
+2. Edit the Change workflow.
+3. Select the **Peer review** status. In the side panel choose Properties or Update approval.
+4. Set the approvers field to **Change managers**.
+5. Set the "approved" transition to **Approve** (this is the step people often miss).
+6. Select the **CAB** status. Add or update the approval, and set the approvers field to **CAB**.
+7. Publish the workflow.
+
+Check: open a Change, move it to Peer review, and confirm an approval request appears with the Change managers. The seed script does this for you if the template is unchanged. The exact menu names vary a little between Jira versions, so verify in your workflow editor.
+
+## 4. Optional: seed fake demo data
+
+Skip this if you already have Change issues.
+
+```
+cp .env.example .env
+# edit .env: JIRA_SITE, JIRA_EMAIL, JIRA_API_TOKEN
+node --env-file=.env scripts/create-project.mjs
+node --env-file=.env scripts/add-demo-agents.mjs   # only on Atlassian demo sites with sample users
+node --env-file=.env scripts/seed.mjs --reset
+```
+
+Notes:
+
+- `create-project.mjs` creates project CHG.
+- `add-demo-agents.mjs` adds Atlassian sample users to the project role so they can be assignees. Do not run it on a real site.
+- `seed.mjs --reset` deletes every CHG issue, then creates 12 fake changes (CHG-18 to CHG-29) covering every check.
+- The seed script uses custom field ids from the dev site. On another site the ids may differ. If the script fails on a field, edit the ids at the top of `scripts/seed.mjs`. Verify before relying on it.
+
+Expected result:
+
+| Change | Expected finding |
+| --- | --- |
+| CHG-18, 19, 20, 21 | Clean |
+| CHG-22 | Emergency override, no approval, resolved |
+| CHG-23 | No approval, still implementing |
+| CHG-24 | Approver is the implementer |
+| CHG-25 | No rollback plan |
+| CHG-26 | No test plan, no linked change |
+| CHG-27 | Scope changed after CAB approval |
+| CHG-28 | Work started about 30 hours before approval |
+| CHG-29 | Declined (skipped) |
+
+## 5. Enable MCP (optional, Preview)
+
+1. Go to Jira Settings > Apps > Connected apps (or admin.atlassian.com > Apps).
+2. Open Change Evidence Pack > Details.
+3. Turn on **Expose tools to MCP-compatible apps**.
+4. The MCP URL for the hosted demo app is `https://mcp.atlassian.com/forge/a1abef58-eb29-43ae-8a81-e48ae0b674c2`. If you installed a copy built from source, the URL contains your own app id. Verify in the app details.
+5. Example with Claude Code:
+
+```
+claude mcp add --transport http change-evidence https://mcp.atlassian.com/forge/a1abef58-eb29-43ae-8a81-e48ae0b674c2
+```
+
+Then run `/mcp` in Claude Code and authenticate (OAuth 2.1). Ask: "Which changes in Q4 2026 for project CHG had no approval?" Expected: CHG-22 and CHG-23.
+
+## 6. Connect the Teamwork Graph connector (optional)
+
+1. Go to Connected apps > Change Evidence Pack > Connections.
+2. Choose Connect, then Install.
+3. Open Jira, trigger an update on a Change, or click "Remind owners now" on the project page. The sweep pushes the documents.
+4. In Rovo Search, look for the source "Change Evidence Pack". Search "Change evidence: CHG-24".
+
+Documents can take a few minutes to appear.
+
+## 7. Two-minute tour
+
+1. Open the CHG project, then **Change Evidence Pack** in the sidebar.
+2. Set the period 2026-10-01 to 2026-12-31, standard SOC 2 CC8.1, sample size 5, seed `Q4-2026`. Draw the sample. Expected: CHG-18, 22, 27, 24, 23. Read the rule sentence.
+3. Open the exceptions list. Note CHG-22 to CHG-28 with the control labels.
+4. Open **CHG-24** and look at the **Change evidence** panel. See both approval steps, the timeline, and the failed check "Approver is not the implementer".
+5. Back on the project page, click **Export pack**. A new Task (label `evidence-pack`) appears with the PDF attached. Open it (about 10 pages for 5 changes).
+6. Click **Remind owners now**. After a few seconds, open CHG-25 and see the comment mentioning the assignee with the control and the fix. A second click does not repeat it for 7 days.
+7. Open Rovo chat, choose **Change Evidence Auditor**, and ask: "Who approved CHG-24 and when? Any concerns?" Expected: both approval steps and the segregation of duties concern.
+
+## Troubleshooting
+
+- **Panel does not show:** it appears only on the Change issue type.
+- **No approvals in evidence:** the workflow approval steps are not wired (step 3).
+- **Reminder comments missing:** the issue needs an assignee, and the same check is not repeated within 7 days.
+- **No pull requests shown:** the seed data uses remote links. On your own data, link PRs through the development panel or add web links.
+- **Large export times out:** keep the sample at 20 or fewer.
