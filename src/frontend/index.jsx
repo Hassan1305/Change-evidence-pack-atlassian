@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ForgeReconciler, {
+  Box,
   Button,
   DatePicker,
   DynamicTable,
@@ -16,6 +17,7 @@ import ForgeReconciler, {
   Text,
   Textfield,
   useProductContext,
+  xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -68,7 +70,9 @@ const App = () => {
         seed: form.seed,
       };
       const data = await invoke('listChanges', payload);
-      setResult({ ...data, params: payload });
+      // drawId changes on every build, so the results section starts fresh each time (and
+      // re-runs the automatic checks on the new sample) instead of showing the previous draw's findings.
+      setResult({ ...data, params: payload, drawId: Date.now() });
     } catch (e) {
       setError(e.message || String(e));
     } finally {
@@ -159,10 +163,11 @@ const Results = ({ result }) => {
         <Text>{result.rule}</Text>
       </SectionMessage>
 
+      {/* Summary row and exceptions come first: that is what an auditor reads before anything else. */}
+      <Exceptions key={result.drawId} sample={result.sample} population={result.ranked} />
+
       <Heading as="h3">Sampled changes</Heading>
       <DynamicTable head={head} rows={rowsFor(result.sample)} emptyView={<Text>No changes in this period.</Text>} />
-
-      <Exceptions sample={result.sample} population={result.ranked} />
 
       <Export params={result.params} sampleCount={result.sample.length} />
 
@@ -193,6 +198,27 @@ const Exceptions = ({ sample, population }) => {
       setLoading(false);
     }
   };
+
+  // Check the sample as soon as it is drawn, so the auditor sees exceptions without another click.
+  // The ref stops a second run when React's StrictMode replays effects during development.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current || sample.length === 0) return;
+    autoRan.current = true;
+    run('sample')();
+  }, []);
+
+  // Counts for the summary row. Exception, "to check" and clean counts describe whichever set was
+  // checked last (the sample, or every change in the period), which the row says in its caption.
+  const results = checks?.results || [];
+  const checkedLabel = scope === 'all' ? `all ${population.length} changes` : `the ${sample.length} sampled changes`;
+  const tiles = [
+    { label: 'Changes in period', value: population.length },
+    { label: 'Sampled', value: sample.length },
+    { label: 'Exceptions', value: checks ? checks.totalExceptions : null },
+    { label: 'To check by hand', value: checks ? checks.totalUnverifiable : null },
+    { label: 'Clean changes', value: checks ? results.filter((r) => r.exceptionCount === 0 && r.unverifiableCount === 0).length : null },
+  ];
 
   const head = {
     cells: [
@@ -248,6 +274,24 @@ const Exceptions = ({ sample, population }) => {
 
   return (
     <Stack space="space.200">
+      <Inline space="space.150" shouldWrap>
+        {tiles.map((t) => (
+          <Box key={t.label} xcss={tileStyle}>
+            <Stack space="space.050">
+              {/* A dash stands in for a count that is still being worked out. */}
+              <Heading as="h2">{t.value === null ? (loading ? '...' : '-') : String(t.value)}</Heading>
+              <Text>{t.label}</Text>
+            </Stack>
+          </Box>
+        ))}
+      </Inline>
+      <Text>
+        {loading
+          ? `Checking ${checkedLabel}...`
+          : checks
+          ? `Exception, manual-check and clean counts cover ${checkedLabel}.`
+          : 'Run the checks to fill in the exception counts.'}
+      </Text>
       <Heading as="h3">Exceptions</Heading>
       <Inline space="space.100">
         <Button onClick={run('sample')} isDisabled={loading || sample.length === 0}>
@@ -296,6 +340,15 @@ const Exceptions = ({ sample, population }) => {
     </Stack>
   );
 };
+
+// One tile in the summary row: a soft grey card with a large number and a short label.
+// xcss only accepts Atlassian design tokens, so the tiles follow the site's light or dark theme.
+const tileStyle = xcss({
+  backgroundColor: 'color.background.neutral',
+  borderRadius: 'border.radius.200',
+  paddingBlock: 'space.150',
+  paddingInline: 'space.200',
+});
 
 // Builds the PDF pack and attaches it to an "Evidence pack" issue in the project.
 const Export = ({ params, sampleCount }) => {
