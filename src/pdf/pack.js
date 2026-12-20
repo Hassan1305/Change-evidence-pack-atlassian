@@ -3,10 +3,11 @@
 // then one section per sampled change with people, approvals, order of events and plans.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { CONTROLS } from '../controls';
-import { adfToText } from '../adf';
+import { adfToText, hasText } from '../adf';
+import { utcLabel } from '../time';
 
 const PAGE = { w: 595.28, h: 841.89, margin: 48 }; // A4 portrait
-const COLOR = { text: rgb(0.1, 0.1, 0.12), muted: rgb(0.4, 0.42, 0.46), red: rgb(0.75, 0.1, 0.1), green: rgb(0.1, 0.5, 0.2), rule: rgb(0.8, 0.8, 0.82) };
+const COLOR = { text: rgb(0.1, 0.1, 0.12), muted: rgb(0.4, 0.42, 0.46), red: rgb(0.75, 0.1, 0.1), green: rgb(0.1, 0.5, 0.2), amber: rgb(0.7, 0.42, 0.0), rule: rgb(0.8, 0.8, 0.82) };
 
 export async function renderPack({ meta, population, sample, checks, evidence }) {
   const doc = await PDFDocument.create();
@@ -21,7 +22,10 @@ export async function renderPack({ meta, population, sample, checks, evidence })
   w.kv('Audit period', `${meta.start} to ${meta.end}`);
   w.kv('Standard', meta.standardLabel);
   w.kv('Generated', `${meta.generatedAt} by ${meta.generatedBy}`);
-  w.kv('Population', `${population.length} change request(s) raised in the period`);
+  w.kv('Population', `${population.length} change request(s) raised in the period (days counted in UTC)`);
+  // The fingerprint lets a second person confirm they are looking at the same set of changes.
+  w.kv('Population fingerprint', `SHA-256 ${meta.populationHash || 'not available'}`);
+  w.kv('Times', 'All times in this pack are UTC');
   w.kv('Sample', `${sample.length} change(s): ${sample.map((c) => c.key).join(', ')}`);
   w.gap(6);
   w.h2('How the sample was drawn');
@@ -32,7 +36,10 @@ export async function renderPack({ meta, population, sample, checks, evidence })
 
   // 2. Exceptions first
   w.h2('Exceptions');
-  const flagged = checks.results.filter((r) => r.exceptionCount > 0);
+  // A change is listed here if it has a real exception or a finding the app could not verify.
+  // Exceptions print in red; "not verifiable" findings print in amber so a reader can tell a
+  // seen gap from data the app could not reach.
+  const flagged = checks.results.filter((r) => r.exceptionCount > 0 || r.unverifiableCount > 0);
   if (flagged.length === 0) {
     w.p('No exceptions. Every sampled change passed all checks.', { color: COLOR.green });
   } else {
@@ -41,10 +48,13 @@ export async function renderPack({ meta, population, sample, checks, evidence })
       for (const f of r.exceptions) {
         w.bullet(`${f.title} (${f.controls.map((c) => c.label).join(', ')}): ${f.detail}`, { color: COLOR.red });
       }
+      for (const f of r.unverifiable) {
+        w.bullet(`NOT VERIFIABLE  ${f.title} (${f.controls.map((c) => c.label).join(', ')}): ${f.detail}`, { color: COLOR.amber });
+      }
       w.gap(4);
     }
   }
-  const clean = checks.results.filter((r) => r.exceptionCount === 0).map((r) => r.key);
+  const clean = checks.results.filter((r) => r.exceptionCount === 0 && r.unverifiableCount === 0).map((r) => r.key);
   if (clean.length) w.p(`No exceptions: ${clean.join(', ')}.`, { color: COLOR.green });
 
   // 3. Control mapping
@@ -74,10 +84,12 @@ export async function renderPack({ meta, population, sample, checks, evidence })
     w.kv('Implemented by', `${ev.implementer?.name || 'unassigned'}${ev.actualStart ? `, started ${when(ev.actualStart)}` : ''}${ev.actualEnd ? `, finished ${when(ev.actualEnd)}` : ''}`);
     w.kv('Planned window', ev.plannedStart ? `${when(ev.plannedStart)} to ${when(ev.plannedEnd)}` : 'not recorded');
     w.kv('Linked code change and deployment', ev.links?.length ? ev.links.map((l) => `${l.kind.replace('-', ' ')}: ${l.title} ${l.url}`).join('; ') : 'none recorded on the change');
+    // Say so when a source could not be read, so "none recorded" is not taken as proof.
+    if (ev.linksUnavailable?.length) w.kv('Link sources that could not be read', ev.linksUnavailable.map((u) => `${u.source} (${u.reason})`).join('; '));
 
     w.h2('Check results');
     for (const f of result?.findings || []) {
-      w.bullet(`${f.passed ? 'PASS' : 'EXCEPTION'}  ${f.title} (${f.controls.map((c) => c.label).join(', ')}): ${f.detail}`, { color: f.passed ? COLOR.green : COLOR.red });
+      w.bullet(`${f.passed ? 'PASS' : f.notVerifiable ? 'NOT VERIFIABLE' : 'EXCEPTION'}  ${f.title} (${f.controls.map((c) => c.label).join(', ')}): ${f.detail}`, { color: f.passed ? COLOR.green : f.notVerifiable ? COLOR.amber : COLOR.red });
     }
 
     w.h2('Approvals (structured records)');
@@ -93,11 +105,11 @@ export async function renderPack({ meta, population, sample, checks, evidence })
     }
 
     w.h2('Implementation plan');
-    w.p(adfToText(ev.plans.implementation) || 'Not recorded.', { color: ev.plans.implementation ? COLOR.text : COLOR.red });
+    w.p(hasText(ev.plans.implementation) ? adfToText(ev.plans.implementation) : 'Not recorded.', { color: hasText(ev.plans.implementation) ? COLOR.text : COLOR.red });
     w.h2('Test plan');
-    w.p(adfToText(ev.plans.test) || 'Not recorded.', { color: ev.plans.test ? COLOR.text : COLOR.red });
+    w.p(hasText(ev.plans.test) ? adfToText(ev.plans.test) : 'Not recorded.', { color: hasText(ev.plans.test) ? COLOR.text : COLOR.red });
     w.h2('Rollback (backout) plan');
-    w.p(adfToText(ev.plans.backout) || 'Not recorded.', { color: ev.plans.backout ? COLOR.text : COLOR.red });
+    w.p(hasText(ev.plans.backout) ? adfToText(ev.plans.backout) : 'Not recorded.', { color: hasText(ev.plans.backout) ? COLOR.text : COLOR.red });
   }
 
   w.finish(meta);
@@ -108,8 +120,15 @@ function summaryText(sample, checks) {
   const n = checks.results.length;
   const flagged = checks.results.filter((r) => r.exceptionCount > 0).length;
   const parts = Object.entries(checks.byCheck).map(([id, count]) => `${count} with ${labelFor(id)}`);
-  if (flagged === 0) return `All ${n} sampled changes have an approval record, approval before work started, an approver who is not the implementer, an approval that still covers the change as implemented, a test plan and a rollback plan.`;
-  return `${flagged} of ${n} sampled changes have at least one exception: ${parts.join('; ')}. ${n - flagged} passed every check. Each exception is listed below with the change it affects, what is missing, and the control it relates to.`;
+  // Findings the app could not verify are reported in their own sentence, never as exceptions.
+  const toCheck = checks.results.filter((r) => r.unverifiableCount > 0).length;
+  const manual = toCheck
+    ? ` ${toCheck} change(s) also have a finding the app could not verify, because it could not read the data needed; these are marked NOT VERIFIABLE below and need a manual check.`
+    : '';
+  if (n === 0) return 'No changes were sampled, so no checks were run.';
+  if (flagged === 0 && toCheck === 0) return `All ${n} sampled changes passed all seven checks: an approval record, approval before work started, an approver who is not the implementer, an approval that still covers the change as implemented, a test plan, a rollback plan, and a linked code change and deployment once complete. Changes that were declined or cancelled count as passed because they were never implemented.`;
+  if (flagged === 0) return `No sampled change has an exception.${manual}`;
+  return `${flagged} of ${n} sampled changes have at least one exception: ${parts.join('; ')}. Each exception is listed below with the change it affects, what is missing, and the control it relates to.${manual}`;
 }
 
 const labelFor = (id) =>
@@ -123,7 +142,8 @@ const labelFor = (id) =>
     'no-linked-change': 'no linked code change or deployment',
   })[id] || id;
 
-const when = (iso) => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
+// Every time in the PDF is printed in UTC and labelled, for example "2026-10-25 00:30 UTC".
+const when = (iso) => utcLabel(iso);
 const names = (list) => (list && list.length ? list.map((p) => p.name).join(', ') : 'none');
 const pad = (s, n) => (s.length >= n ? s : s + ' '.repeat(n - s.length));
 
@@ -211,7 +231,10 @@ function hardBreak(word, font, size, maxWidth, lines) {
   return chunk;
 }
 
-// Standard PDF fonts only cover WinAnsi; replace anything else so pdf-lib does not throw.
+// Standard PDF fonts only cover WinAnsi (roughly Western European letters); pdf-lib throws on
+// anything else. Known limit: characters outside that set, for example in Polish, Cyrillic or
+// Chinese names, are printed as "?". Fixing this needs a Unicode font file bundled with the app.
+// Tabs become spaces so indented plan text does not turn into question marks.
 function sanitize(s) {
-  return s.replace(/→/g, '->').replace(/\r/g, '').replace(/[^\n\x20-\x7E -ÿ–—‘’“”•…]/g, '?');
+  return s.replace(/→/g, '->').replace(/\r/g, '').replace(/\t/g, ' ').replace(/[^\n\x20-\x7E -ÿ–—‘’“”•…]/g, '?');
 }

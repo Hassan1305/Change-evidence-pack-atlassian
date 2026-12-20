@@ -3,6 +3,7 @@ import ForgeReconciler, {
   Button,
   DatePicker,
   DynamicTable,
+  Em,
   Heading,
   Inline,
   Label,
@@ -119,7 +120,7 @@ const App = () => {
 
       {result && <Results result={result} />}
 
-      <Reminders projectKey={projectKey} />
+      <Reminders />
     </Stack>
   );
 };
@@ -201,14 +202,24 @@ const Exceptions = ({ sample, population }) => {
       { key: 'detail', content: 'What is wrong and which control it affects' },
     ],
   };
+  // A change gets a row when it has an exception or a finding that needs a manual check.
+  // The count column shows the two separately: red for exceptions, yellow for "check by hand".
   const rows = (checks?.results || [])
-    .filter((r) => r.exceptionCount > 0)
+    .filter((r) => r.exceptionCount > 0 || r.unverifiableCount > 0)
     .map((r) => ({
       key: r.key,
       cells: [
         { key: 'key', content: <Link href={`/browse/${r.key}`}>{r.key}</Link> },
         { key: 'summary', content: r.summary },
-        { key: 'count', content: <Lozenge appearance="removed">{r.exceptionCount}</Lozenge> },
+        {
+          key: 'count',
+          content: (
+            <Inline space="space.050">
+              {r.exceptionCount > 0 && <Lozenge appearance="removed">{r.exceptionCount}</Lozenge>}
+              {r.unverifiableCount > 0 && <Lozenge appearance="moved">{`${r.unverifiableCount} to check`}</Lozenge>}
+            </Inline>
+          ),
+        },
         {
           key: 'detail',
           content: (
@@ -218,13 +229,22 @@ const Exceptions = ({ sample, population }) => {
                   <Strong>{f.title}</Strong> ({f.controls.map((c) => c.label).join(', ')}): {f.detail}
                 </Text>
               ))}
+              {r.unverifiable.map((f) => (
+                <Text key={f.id}>
+                  <Em>{f.title}</Em> ({f.controls.map((c) => c.label).join(', ')}): {f.detail}
+                </Text>
+              ))}
             </Stack>
           ),
         },
       ],
     }));
 
-  const clean = (checks?.results || []).filter((r) => r.exceptionCount === 0).map((r) => r.key);
+  // "Clean" means nothing failed and nothing is waiting for a manual check.
+  const clean = (checks?.results || []).filter((r) => r.exceptionCount === 0 && r.unverifiableCount === 0).map((r) => r.key);
+  const unverifiableSummary = Object.entries(checks?.unverifiableByCheck || {})
+    .map(([id, n]) => `${id.replace(/-/g, ' ')}: ${n}`)
+    .join('; ');
 
   return (
     <Stack space="space.200">
@@ -249,11 +269,26 @@ const Exceptions = ({ sample, population }) => {
             title={`${checks.totalExceptions} exception(s) across ${checks.results.length} change(s) checked`}
           >
             <Text>
-              {Object.entries(checks.byCheck).length === 0
-                ? 'Every sampled change has an approval record, approval before work, separate approver, current approval, test plan and rollback plan.'
+              {Object.entries(checks.byCheck).length === 0 && checks.totalUnverifiable > 0
+                ? 'No exceptions found. Some findings could not be verified and are listed for a manual check.'
+                : Object.entries(checks.byCheck).length === 0
+                ? 'Every change checked passed all seven checks: approval record, approval before work, separate approver, current approval, test plan, rollback plan, and linked code change and deployment once complete.'
                 : Object.entries(checks.byCheck).map(([id, n]) => `${id.replace(/-/g, ' ')}: ${n}`).join('; ')}
             </Text>
           </SectionMessage>
+          {checks.totalUnverifiable > 0 && (
+            <SectionMessage appearance="information" title={`${checks.totalUnverifiable} finding(s) need a manual check`}>
+              <Text>
+                The app could not read the data these checks need, so they are not counted as exceptions. Check them by hand:{' '}
+                {unverifiableSummary}.
+              </Text>
+            </SectionMessage>
+          )}
+          {checks.truncated && (
+            <SectionMessage appearance="warning" title="Not every change was checked">
+              <Text>{checks.truncated}</Text>
+            </SectionMessage>
+          )}
           {rows.length > 0 && <DynamicTable head={head} rows={rows} />}
           {clean.length > 0 && <Text>No exceptions: {clean.join(', ')}.</Text>}
         </Stack>
@@ -313,7 +348,7 @@ const Export = ({ params, sampleCount }) => {
 
 // Continuous collection: nag owners now instead of waiting for the daily sweep. The sweep runs
 // on a queue, so the page polls for the stored result.
-const Reminders = ({ projectKey }) => {
+const Reminders = () => {
   const [loading, setLoading] = useState(false);
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState(null);
@@ -323,10 +358,12 @@ const Reminders = ({ projectKey }) => {
     setError(null);
     setSummary(null);
     try {
-      const { queuedAt } = await invoke('remindOwners', { projectKey });
+      // No project key is sent: the backend takes the project from the Forge context, which the
+      // browser cannot alter, and checks that this user may comment there before it queues the sweep.
+      const { queuedAt } = await invoke('remindOwners');
       for (let i = 0; i < 60; i++) {
         await new Promise((r) => setTimeout(r, 5000));
-        const last = await invoke('getLastSweep', { projectKey });
+        const last = await invoke('getLastSweep');
         if (last && last.queuedAt === queuedAt && last.status !== 'queued') {
           if (last.status === 'failed') throw new Error(last.error || 'Sweep failed');
           setSummary(last.summary);
@@ -354,8 +391,8 @@ const Reminders = ({ projectKey }) => {
       <Text>
         Every day, and whenever a change is updated, the app checks open and recently completed changes, comments on
         each one that is missing evidence (mentioning the owner, what to fix and which control it affects), and
-        publishes each change's evidence record to the Teamwork Graph so Rovo can find it. One reminder per missing
-        item per week.
+        publishes a short entry for each change (key, summary, status and check results) to the Teamwork Graph so
+        Rovo can find it. Those entries are visible to everyone in the site. One reminder per missing item per week.
       </Text>
       <Inline>
         <Button onClick={run} isDisabled={loading}>
@@ -374,6 +411,8 @@ const Reminders = ({ projectKey }) => {
               ? summary.reminded.map((r) => `${r.key}: ${r.checks.map((c) => c.replace(/-/g, ' ')).join(', ')}`).join('; ')
               : 'Nothing missing, or every missing item was already reminded this week.'}
             {graphLine(summary.graph)}
+            {summary.failed?.length ? ` Could not check: ${summary.failed.map((f) => f.key).join(', ')}.` : ''}
+            {summary.truncated ? ` ${summary.truncated}` : ''}
           </Text>
         </SectionMessage>
       )}

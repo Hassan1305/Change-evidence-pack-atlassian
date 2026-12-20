@@ -12,10 +12,10 @@ Change Evidence Pack is an Atlassian Forge app. It runs entirely on Atlassian in
 
 ## What the app writes
 
-- Comments on Change work items when evidence is missing (reminders).
+- Internal comments on Change work items when evidence is missing (reminders).
 - An issue property named `change-evidence-pack` on Change work items, holding the time of the last reminder per check.
 - A Task work item per exported pack, with the PDF attached.
-- Documents in the Atlassian Teamwork Graph, one per Change work item and one per exported pack, when a site admin has connected the Teamwork Graph connector. These are visible to everyone in the site.
+- Documents in the Atlassian Teamwork Graph, one per Change work item and one per exported pack, when a site admin has connected the Teamwork Graph connector. **These are visible to everyone in the site, including people who do not have permission to see the work item in Jira.** To limit what that exposes, a document for a Change holds only its key, summary, status and the pass or exception result of each check. A document for a pack holds the project key, period, standard, sampled keys, exception counts and the sampling rule. Neither holds comments, plan text, the timeline or names of people. If keys and summaries of changes must stay restricted, do not connect the connector.
 
 ## What the app stores
 

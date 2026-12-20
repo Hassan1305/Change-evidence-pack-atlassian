@@ -5,6 +5,7 @@ import { jiraClient } from './client';
 import { getFieldIds } from './fields';
 import { adfToText } from '../adf';
 import { fetchLinks } from './links';
+import { toUtcIso } from '../time';
 
 export async function buildEvidence(issueKey) {
   const f = await getFieldIds();
@@ -14,7 +15,8 @@ export async function buildEvidence(issueKey) {
     getApprovals(issueKey),
     getJson(route`/rest/api/3/issue/${issueKey}/comment?orderBy=created&maxResults=100`).then((r) => r.comments),
   ]);
-  const links = await fetchLinks(issue.id, issue.key);
+  // links: what is linked. linksUnavailable: sources that could not be read (see links.js).
+  const { links, unavailable: linksUnavailable } = await fetchLinks(issue.id, issue.key);
 
   const fields = issue.fields;
   const person = (u) => (u ? { accountId: u.accountId, name: u.displayName } : null);
@@ -27,8 +29,10 @@ export async function buildEvidence(issueKey) {
     description: fields.description,
     status: fields.status?.name,
     statusCategory: fields.status?.statusCategory?.key,
-    created: fields.created,
-    resolved: fields.resolutiondate,
+    // Every timestamp is converted to UTC here, once, so later code can compare and print them
+    // without caring which time zone the calling user (or the app) has. See src/time.js.
+    created: toUtcIso(fields.created),
+    resolved: toUtcIso(fields.resolutiondate),
     changeType: fields[f.changeType]?.value ?? null,
     risk: fields[f.changeRisk]?.value ?? null,
     reason: fields[f.changeReason]?.value ?? null,
@@ -36,10 +40,10 @@ export async function buildEvidence(issueKey) {
     implementer: person(fields.assignee),
     changeManagers: people(fields[f.changeManagers]),
     cab: people(fields[f.cab]),
-    plannedStart: fields[f.plannedStart] ?? null,
-    plannedEnd: fields[f.plannedEnd] ?? null,
-    actualStart: fields[f.actualStart] ?? null,
-    actualEnd: fields[f.actualEnd] ?? null,
+    plannedStart: toUtcIso(fields[f.plannedStart]),
+    plannedEnd: toUtcIso(fields[f.plannedEnd]),
+    actualStart: toUtcIso(fields[f.actualStart]),
+    actualEnd: toUtcIso(fields[f.actualEnd]),
     plans: {
       implementation: fields[f.implementationPlan] ?? null,
       backout: fields[f.backoutPlan] ?? null,
@@ -49,12 +53,13 @@ export async function buildEvidence(issueKey) {
       id: a.id,
       name: a.name,
       decision: a.finalDecision,
-      requested: a.createdDate?.iso8601 ?? null,
-      completed: a.completedDate?.iso8601 ?? null,
+      requested: toUtcIso(a.createdDate?.iso8601),
+      completed: toUtcIso(a.completedDate?.iso8601),
       approvers: (a.approvers || []).map((x) => ({ accountId: x.approver?.accountId, name: x.approver?.displayName, decision: x.approverDecision })),
     })),
-    comments: comments.map((c) => ({ id: c.id, created: c.created, author: person(c.author), body: c.body, text: adfToText(c.body) })),
+    comments: comments.map((c) => ({ id: c.id, created: toUtcIso(c.created), author: person(c.author), body: c.body, text: adfToText(c.body) })),
     links,
+    linksUnavailable,
     fieldLabels: {
       [f.implementationPlan]: 'Implementation plan',
       [f.backoutPlan]: 'Backout plan',
@@ -86,7 +91,7 @@ function buildTimeline(record, changelog, f) {
       if (!auditedFields.has(item.field)) continue;
       const type = item.field === 'status' ? 'transition' : 'field-change';
       const detail = item.field === 'status' ? `${item.fromString} → ${item.toString}` : `${item.field} changed`;
-      push(h.created, type, h.author?.displayName, detail, { field: item.field, fieldId: item.fieldId || null, from: item.fromString, to: item.toString });
+      push(toUtcIso(h.created), type, h.author?.displayName, detail, { field: item.field, fieldId: item.fieldId || null, from: item.fromString, to: item.toString });
     }
   }
 

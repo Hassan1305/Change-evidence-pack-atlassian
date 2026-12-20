@@ -6,6 +6,9 @@ import { runChecks } from '../checks';
 import { drawSample } from '../sampling';
 import { CONTROLS } from '../controls';
 import { runAsUser } from '../jira/client';
+import { hasText } from '../adf';
+import { utcLabel } from '../time';
+import { assertProjectKey, assertIssueKey } from '../validate';
 
 const MAX_CHECKED = 50;
 
@@ -32,9 +35,13 @@ export async function findChangeExceptions(payload) {
   const checked = changes.slice(0, MAX_CHECKED);
   const results = await mapLimit(checked.map((c) => c.key), 4, async (key) => runChecks(await buildEvidence(key)));
 
+  // Keep the changes that have an exception, or a finding that needs a manual check, for the
+  // requested check (or any check). The two kinds are reported apart so the agent never calls a
+  // finding the app could not verify an exception.
+  const pick = (list) => (checkId ? list.filter((f) => f.id === checkId) : list);
   const matching = results
-    .map((r) => ({ ...r, exceptions: checkId ? r.exceptions.filter((f) => f.id === checkId) : r.exceptions }))
-    .filter((r) => r.exceptions.length > 0);
+    .map((r) => ({ ...r, exceptions: pick(r.exceptions), unverifiable: pick(r.unverifiable) }))
+    .filter((r) => r.exceptions.length > 0 || r.unverifiable.length > 0);
 
   return {
     projectKey,
@@ -43,15 +50,17 @@ export async function findChangeExceptions(payload) {
     checked: checked.length,
     truncated: changes.length > MAX_CHECKED ? `Only the first ${MAX_CHECKED} of ${changes.length} changes were checked.` : null,
     filter: checkId || 'all checks',
-    changesWithExceptions: matching.length,
+    changesWithExceptions: matching.filter((r) => r.exceptions.length > 0).length,
+    changesNeedingManualCheck: matching.filter((r) => r.unverifiable.length > 0).length,
     results: matching.map((r) => ({
       key: r.key,
       summary: r.summary,
       status: r.status,
       implementer: r.implementer,
       exceptions: r.exceptions.map((f) => ({ check: f.title, detail: f.detail, controls: f.controls.map((c) => c.label) })),
+      notVerifiable: r.unverifiable.map((f) => ({ check: f.title, detail: f.detail, controls: f.controls.map((c) => c.label) })),
     })),
-    clean: results.filter((r) => r.exceptionCount === 0).map((r) => r.key),
+    clean: results.filter((r) => r.exceptionCount === 0 && r.unverifiableCount === 0).map((r) => r.key),
     availableChecks: CHECK_IDS,
   };
 }
@@ -61,6 +70,8 @@ export async function getChangeEvidence(payload) {
   runAsUser();
   const issueKey = String(payload.issueKey || '').trim().toUpperCase();
   if (!issueKey) throw new Error('issueKey is required, for example CHG-24');
+  // The key becomes part of a REST path, so its shape is checked first.
+  assertIssueKey(issueKey);
   const ev = await buildEvidence(issueKey);
   const checks = runChecks(ev);
   return {
@@ -83,14 +94,20 @@ export async function getChangeEvidence(payload) {
       decidedAt: a.completed,
     })),
     plans: {
-      implementationPlanRecorded: Boolean(ev.plans.implementation),
-      testPlanRecorded: Boolean(ev.plans.test),
-      rollbackPlanRecorded: Boolean(ev.plans.backout),
+      // hasText, not Boolean: a cleared field can still hold an empty document (see src/adf.js).
+      implementationPlanRecorded: hasText(ev.plans.implementation),
+      testPlanRecorded: hasText(ev.plans.test),
+      rollbackPlanRecorded: hasText(ev.plans.backout),
     },
-    checks: checks.findings.map((f) => ({ check: f.title, passed: f.passed, detail: f.detail, controls: f.controls.map((c) => c.label) })),
+    checks: checks.findings.map((f) => ({ check: f.title, passed: f.passed, notVerifiable: f.notVerifiable, detail: f.detail, controls: f.controls.map((c) => c.label) })),
     exceptionCount: checks.exceptionCount,
-    timeline: ev.timeline.map((e) => `${e.at.slice(0, 16).replace('T', ' ')} ${e.type}: ${e.detail}${e.actor ? ` (${e.actor})` : ''}`),
+    notVerifiableCount: checks.unverifiableCount,
+    // All times in this answer are UTC.
+    timeZone: 'UTC',
+    timeline: ev.timeline.map((e) => `${utcLabel(e.at)} ${e.type}: ${e.detail}${e.actor ? ` (${e.actor})` : ''}`),
     linkedCodeAndDeployments: ev.links.map((l) => ({ kind: l.kind, title: l.title, url: l.url, source: l.source })),
+    // Sources the app could not read. When this is not empty, "nothing linked" is not proven.
+    linkSourcesNotReadable: (ev.linksUnavailable || []).map((u) => `${u.source} (${u.reason})`),
     link: `/browse/${ev.key}`,
   };
 }
@@ -102,8 +119,8 @@ export async function drawAuditSample(payload) {
   const sampleSize = Number(payload.sampleSize) || 5;
   const seed = String(payload.seed || `${start}_${end}`);
   const changes = await fetchChanges({ projectKey, start, end });
-  const { sample, rule } = drawSample(changes, { sampleSize, seed });
-  return { projectKey, start, end, population: changes.length, seed, rule, sample: sample.map((c) => ({ rank: c.rank, ...brief(c) })) };
+  const { sample, rule, populationHash } = drawSample(changes, { sampleSize, seed });
+  return { projectKey, start, end, population: changes.length, populationHash, seed, rule, sample: sample.map((c) => ({ rank: c.rank, ...brief(c) })) };
 }
 
 // "Which control does the rollback check support?"
@@ -132,12 +149,15 @@ function normaliseCheckId(raw) {
 function period(payload) {
   const projectKey = String(payload.projectKey || payload.context?.jira?.projectKey || '').trim().toUpperCase();
   if (!projectKey) throw new Error('projectKey is required, for example CHG');
+  // The key is placed inside a JQL query later, so its shape is checked first.
+  assertProjectKey(projectKey);
   const start = isoDate(payload.start);
   const end = isoDate(payload.end);
   if (!start || !end) throw new Error('start and end are required as YYYY-MM-DD dates');
   return { projectKey, start, end };
 }
 
+// Accepts "2026-10-01" and also a full timestamp such as "2026-10-01T00:00:00Z", keeping the date.
 function isoDate(v) {
   if (!v) return null;
   const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})/);
