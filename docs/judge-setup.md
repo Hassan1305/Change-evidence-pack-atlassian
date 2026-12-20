@@ -82,7 +82,7 @@ Expected result:
 | CHG-23 | No approval, still implementing |
 | CHG-24 | Approver is the implementer |
 | CHG-25 | No rollback plan |
-| CHG-26 | No test plan, no linked change |
+| CHG-26 | No test plan (exception). Linked code and deployment shows "Not verifiable" when the app cannot read the development panel, listed under "need a manual check", not as an exception |
 | CHG-27 | Scope changed after CAB approval |
 | CHG-28 | Work started about 30 hours before approval |
 | CHG-29 | Declined (skipped) |
