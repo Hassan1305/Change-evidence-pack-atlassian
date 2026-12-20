@@ -128,7 +128,7 @@ resolver.define('exportPack', async ({ payload, context }) => {
   const attachment = await attachPdf(packIssue.key, fileName, pdfBytes);
   const graphResult = await Promise.all([
     syncPackDocument({ issueKey: packIssue.key, fileName, meta, sample, checks }),
-    syncEvidenceDocuments(evidence.map((ev) => ({ evidence: ev, checks: results.find((r) => r.key === ev.key) }))),
+    syncEvidenceDocuments(evidence.map((ev) => ({ evidence: ev, checks: checks.results.find((r) => r.key === ev.key) }))),
   ]).then(([pack, docs]) => ({ synced: (pack.synced || 0) + (docs.synced || 0), reason: pack.reason || docs.reason || null })).catch((e) => ({ synced: 0, error: e.message }));
   return { issueKey: packIssue.key, fileName, size: pdfBytes.length, attachmentUrl: attachment?.content ?? null, sample: sample.map((c) => c.key), totalExceptions: checks.totalExceptions, graph: graphResult };
 });

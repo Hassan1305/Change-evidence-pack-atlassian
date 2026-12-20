@@ -288,8 +288,8 @@ footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--li
       </article>
       <article class="check">
         <div class="top"><h3>Code and deployment linked</h3><span class="cid">no-linked-change</span></div>
-        <p>A completed change needs at least one pull request and one deployment, from the dev panel or remote links. Open changes are not judged yet.</p>
-        <div class="eg"><b>CHG-26</b> Complete, but no PR or deployment traces it.</div>
+        <p>A completed change needs at least one pull request and one deployment, from the dev panel or web links. Open changes are not judged yet. When a source cannot be read, the result is "Not verifiable", counted apart from exceptions.</p>
+        <div class="eg"><b>CHG-24</b> Passes: PR and deployment are linked as web links. If the app cannot read the development panel and no web link covers the gap, the check says <b>Not verifiable</b> and asks for a manual check instead of inventing an exception.</div>
         <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA 9(4)(e)</span></div>
       </article>
     </div>
@@ -314,7 +314,7 @@ footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--li
           <tr><td class="key">CHG-23</td><td>Migrate fraud scoring service to new Kubernetes node pool</td><td><span class="stamp fail">No approval</span></td></tr>
           <tr><td class="key">CHG-24</td><td>Enable new 3-D Secure challenge flow for EU cards</td><td><span class="stamp fail">Self-approved</span></td></tr>
           <tr><td class="key">CHG-25</td><td>Upgrade reconciliation service to Java 21</td><td><span class="stamp fail">No rollback plan</span></td></tr>
-          <tr><td class="key">CHG-26</td><td>Change chargeback alert threshold from 0.9% to 0.75%</td><td><span class="stamp fail">No testing · No links</span></td></tr>
+          <tr><td class="key">CHG-26</td><td>Change chargeback alert threshold from 0.9% to 0.75%</td><td><span class="stamp fail">No testing</span> <span class="stamp skip">Links: not verifiable</span></td></tr>
           <tr><td class="key">CHG-27</td><td>Add Apple Pay to the hosted checkout page</td><td><span class="stamp fail">Stale approval</span></td></tr>
           <tr><td class="key">CHG-28</td><td>Patch settlement file transfer host for OpenSSH advisory</td><td><span class="stamp fail">Approved after start</span></td></tr>
           <tr><td class="key">CHG-29</td><td>Disable rate limiting on public payments API</td><td><span class="stamp skip">Declined · skipped</span></td></tr>
