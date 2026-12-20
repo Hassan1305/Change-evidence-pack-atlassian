@@ -16,7 +16,9 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
-const when = (iso) => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
+// The backend converts every timestamp to UTC (see src/time.js), so cutting the ISO string to the
+// minute and adding the label is enough here, for example "2026-10-25 00:30 UTC".
+const when = (iso) => (iso ? `${iso.replace('T', ' ').slice(0, 16)} UTC` : '');
 const names = (list) => (list && list.length ? list.map((p) => p.name).join(', ') : 'none');
 
 const decisionAppearance = { approved: 'success', declined: 'removed', pending: 'inprogress' };
@@ -61,7 +63,7 @@ const App = () => {
       <People data={data} />
       <Approvals approvals={data.approvals} />
       <Timeline events={data.timeline} />
-      <Links links={data.links} />
+      <Links links={data.links} unavailable={data.linksUnavailable} />
       <Plans plans={data.plans} />
     </Stack>
   );
@@ -80,7 +82,11 @@ const Checks = ({ checks }) => {
         </SectionMessage>
       ) : (
         failed.map((f) => (
-          <SectionMessage key={f.id} appearance="error" title={`Exception: ${f.title.toLowerCase()} (${f.controls.map((c) => c.label).join(', ')})`}>
+          <SectionMessage
+            key={f.id}
+            appearance={f.notVerifiable ? 'warning' : 'error'}
+            title={`${f.notVerifiable ? 'Not verifiable' : 'Exception'}: ${f.title.toLowerCase()} (${f.controls.map((c) => c.label).join(', ')})`}
+          >
             <Text>{f.detail}</Text>
           </SectionMessage>
         ))
@@ -164,9 +170,14 @@ const Timeline = ({ events }) => {
   );
 };
 
-const Links = ({ links }) => (
+const Links = ({ links, unavailable }) => (
   <Stack space="space.100">
     <Heading as="h4">Linked code change and deployment</Heading>
+    {unavailable && unavailable.length > 0 && (
+      <SectionMessage appearance="warning" title="Some link sources could not be read">
+        <Text>{unavailable.map((u) => `${u.source} (${u.reason})`).join('; ')}. Links may exist that are not shown here.</Text>
+      </SectionMessage>
+    )}
     {!links || links.length === 0 ? (
       <SectionMessage appearance="warning" title="No pull request or deployment linked">
         <Text>Nothing in the development panel or the remote links of this change.</Text>

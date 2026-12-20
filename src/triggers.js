@@ -16,8 +16,10 @@ export async function dailyReminderSweep() {
   return sweepReminders();
 }
 
-// Fires on every update to a Change issue (the manifest filter keeps other types out). Gives the
-// owner feedback within minutes of, for example, starting work without an approval.
+// Fires on every issue update in the site: the manifest filter only drops updates made by this
+// app itself (ignoreSelf), it cannot filter by issue type. So the first thing this function does
+// is look at the issue type and return straight away for anything that is not a Change. For a
+// Change it gives the owner feedback within minutes of, for example, starting work without an approval.
 export async function onChangeUpdated(event) {
   const key = event?.issue?.key;
   if (!key) return;

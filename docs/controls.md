@@ -49,13 +49,13 @@ Standard: DORA RTS, Delegated Regulation (EU) 2024/1774
 
 | Check (id) | Controls | Evidence that satisfies it |
 | --- | --- | --- |
-| Approval recorded (`no-approval`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | At least one JSM approval record with decision "approved". An emergency override does not count. |
+| Approval recorded (`no-approval`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | At least one JSM approval record with decision "approved", no step that was declined and not approved afterwards, and no step still pending once work has started. An emergency override does not count. |
 | Approval before work started (`approval-after-work-started`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | Every approval completed before the recorded start date, or before the move to an implementing status. 60 second tolerance. |
 | Approver is not the implementer (`approver-is-implementer`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | No approver with decision "approved" is the assigned implementer. |
 | Approval still valid after scope changes (`stale-approval`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | No edit to description, summary, Implementation plan, Change type or Change risk after the last approval. |
 | Testing recorded (`no-test-plan`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | The Test plan field has text. |
 | Rollback plan recorded (`no-rollback-plan`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA RTS Art. 17(1)(e) | The Backout plan field has text. |
-| Code change and deployment linked (`no-linked-change`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | At least one pull request or commit and one deployment linked (development panel or remote link). Applies to completed changes only. |
+| Code change and deployment linked (`no-linked-change`) | ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) | At least one pull request or commit and one deployment linked (development panel or remote link). Applies to completed changes only. Reported as "not verifiable" when a link is missing and the development panel or remote links could not be read. |
 
 Notes:
 

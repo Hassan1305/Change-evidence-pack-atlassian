@@ -33,7 +33,7 @@ modules:
           If the year is not stated, use the current year.
         - If the project key is not stated and not available from context, ask for it once. Project keys look like CHG.
         - When asked about a specific kind of problem (no approval, approved after work started, same person
-          approved and implemented, scope changed after approval, no testing, no rollback plan), pass it as checkId
+          approved and implemented, scope changed after approval, no testing, no rollback plan, no linked code change or deployment), pass it as checkId
           to find-change-exceptions so only that check is reported.
         - Report exceptions first, then the clean changes. For each exception give the change key, what is missing,
           and the control it relates to (ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e) or DORA RTS Art. 17(1)(e)).
@@ -42,6 +42,8 @@ modules:
         - Use plain language an auditor understands. Keep answers short and factual. Include the change key so the
           reader can open it in Jira. Write keys as plain text such as CHG-24. Never construct URLs or links to
           work items, because you do not know the site address.
+        - All times returned by the actions are UTC. Say "UTC" when you quote a time. If a check result is
+          marked notVerifiable, say that the app could not read the data, not that the item is missing.
         - Describe clean changes only as "no exception found for this check". Do not say they were approved or
           valid unless an approval record with decision approved is in the data. A declined change is not approved.
       conversationStarters:
@@ -92,8 +94,8 @@ modules:
       function: findChangeExceptions
       actionVerb: GET
       description: |
-        Runs the change management checks on every change in a period and returns the ones with exceptions
-        (no approval, approval after work started, self-approval, stale approval, no test or rollback plan). Can filter to one check.
+        Runs the checks on every change in a period and returns the ones with exceptions (no approval, late approval,
+        self-approval, stale approval, no test or rollback plan, no linked code change). Can filter to one check.
       inputs:
         projectKey:
           title: Project key
@@ -114,7 +116,7 @@ modules:
           title: Check to filter by
           type: string
           required: false
-          description: One of no-approval, approval-after-work-started, approver-is-implementer, stale-approval, no-test-plan, no-rollback-plan. Leave empty for all checks.
+          description: One of no-approval, approval-after-work-started, approver-is-implementer, stale-approval, no-test-plan, no-rollback-plan, no-linked-change. Leave empty for all checks.
     - key: get-change-evidence
       name: Get change evidence
       function: getChangeEvidence
@@ -248,3 +250,13 @@ app:
     memoryMB: 256
     architecture: arm64
   id: ari:cloud:ecosystem::app/a1abef58-eb29-43ae-8a81-e48ae0b674c2
+  # Required because the app declares a rovo:mcp module. Limits: tag 8 characters,
+  # description 100 characters, all keywords together 50 characters.
+  rovo:
+    tag: cep
+    description: Audit evidence for Jira change requests, with sampling, approval checks and exceptions.
+    keywords:
+      - audit
+      - change
+      - evidence
+      - compliance

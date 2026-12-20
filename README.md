@@ -14,23 +14,23 @@ The Atlassian Community thread ["How do you prepare change management evidence f
 
 ## What the app does
 
-1. **Project page "Change Evidence Pack".** Pick a period, a standard (ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e)), a sample size and a seed. The app lists all Change issues created in the period and draws a reproducible sample: it ranks `sha256("<seed>:<key>")` ascending and takes the first N. The rule is shown in plain words so an auditor can re-run it.
+1. **Project page "Change Evidence Pack".** Pick a period, a standard (ISO 27001 A.8.32, SOC 2 CC8.1, DORA Art. 9(4)(e)), a sample size and a seed. The app lists all Change issues created in the period (days counted in UTC, so the list does not depend on the viewer's time zone) and draws a reproducible sample: it ranks `sha256("<seed>:<key>")` ascending and takes the first N. The rule is shown in plain words so an auditor can re-run it, together with the population size and a SHA-256 fingerprint of the sorted population keys.
 2. **Issue panel "Change evidence".** On each Change issue: who requested, approved and implemented it (with timestamps), structured JSM approval records (step, approver, decision, requested, decided), an ordered timeline merged from the changelog, approvals, comments and recorded start/finish, linked pull requests and deployments, the implementation, test and rollback plans, and check results.
 3. **Seven automatic checks**, each labelled with the controls it supports:
-   - Approval recorded
+   - Approval recorded (fails when a step was declined and not approved afterwards, or when a step is still pending after work started)
    - Approval before work started (60 second tolerance, because Jira date-time fields have minute precision)
    - Approver is not the implementer
    - Approval still valid after scope changes (description, summary, Implementation plan, Change type or Change risk edited after the last approval)
    - Testing recorded (Test plan field)
    - Rollback plan recorded (Backout plan field, DORA RTS Art. 17(1)(e))
-   - Code change and deployment linked (completed changes only)
+   - Code change and deployment linked (completed changes only; reported as "not verifiable" when the development panel or remote links cannot be read)
 
-   Declined and Canceled changes are skipped. An exceptions list on the project page covers the sample or the whole population.
+   Declined and Canceled changes are skipped. An exceptions list on the project page covers the sample or the population (at most 50 changes per run). All times are shown in UTC.
 4. **PDF export.** Built with pdf-lib: cover and plain-language summary, exceptions first, control mapping with quoted wording and sources, then one section per sampled change. The PDF is attached to a new "Evidence pack" Task in the project (label `evidence-pack`), so the pack itself stays in the audit trail.
 5. **Rovo agent "Change Evidence Auditor".** Five actions: `list-changes-in-period`, `find-change-exceptions` (optional `checkId`), `get-change-evidence`, `draw-audit-sample`, `describe-controls`. Example: "Which changes in Q4 2026 for project CHG had no approval?" returns CHG-22 and CHG-23 with the controls.
-6. **Continuous collection.** A daily scheduled trigger, a trigger on `avi:jira:updated:issue` (Change issues) and a "Remind owners now" button. The button runs through the Forge async events queue (consumer timeout 600 seconds), stores the result in KVS and the page polls it. The app posts one comment per missing item that mentions the assignee, with the control label and a concrete fix. It repeats a given check on a given change at most once per 7 days (issue property `change-evidence-pack`). A nudge arrives within about 8 seconds of an update.
+6. **Continuous collection.** A daily scheduled trigger, a trigger on `avi:jira:updated:issue` (Change issues) and a "Remind owners now" button. The button runs through the Forge async events queue (consumer timeout 600 seconds), stores the result in KVS and the page polls it. The app posts one internal comment per change that lists each missing item and mentions the assignee, with the control label and a concrete fix. It repeats a given check on a given change at most once per 7 days (issue property `change-evidence-pack`). A nudge arrives within about 8 seconds of an update.
 7. **MCP server (rovo:mcp, Preview).** The same five actions as MCP tools, so tools such as Claude Code can ask audit questions. OAuth 2.1. A site admin must enable "Expose tools to MCP-compatible apps" for the app.
-8. **Teamwork Graph connector.** Pushes each change's evidence record and each exported pack as `atlassian:document` into Teamwork Graph during the sweep, on change update and on export. Rovo Search then shows a "Change Evidence Pack" source, for example "Change evidence: CHG-24".
+8. **Teamwork Graph connector.** Pushes a short entry for each change (key, summary, status and the pass or exception result of each check) and for each exported pack as `atlassian:document` into Teamwork Graph during the sweep, on change update and on export. Rovo Search then shows a "Change Evidence Pack" source, for example "Change evidence: CHG-24".
 
 ## How it meets the Forge requirement
 
@@ -75,21 +75,24 @@ src/controls.js               Control wording, sources, labels
 src/checks.js                 The seven checks (pure functions over an evidence record)
 src/sampling.js               SHA-256 reproducible sampling and the rule sentence
 src/adf.js                    Atlassian Document Format to text
-src/jira/client.js            Jira REST client (as user or as app)
+src/jira/client.js            Jira REST client (as user or as app), retries on 429
+src/validate.js               Shape checks for project keys, issue keys and dates
+src/time.js                   UTC conversion and labels
 src/jira/changes.js           Lists Change issues in a period
 src/jira/fields.js            Resolves custom field ids by name
 src/jira/evidence.js          Builds one evidence record (people, approvals, timeline, plans)
 src/jira/links.js             Pull requests and deployments from the dev panel and remote links
-src/pdf/pack.js               PDF export and attaching it to an Evidence pack Task
+src/pdf/pack.js               Renders the PDF (the resolver attaches it to an Evidence pack Task)
 src/resolvers/index.js        Backend for the project page and the issue panel
 src/frontend/index.jsx        Project page UI (UI Kit)
 src/frontend/evidence.jsx     Issue panel UI (UI Kit)
 src/agent/actions.js          Five actions used by the Rovo agent and MCP
-src/reminders.js              Sweep, comments, 7 day cooldown
+src/reminders.js              Paged sweep, internal comments, 7 day cooldown
 src/queue.js                  Async queue for "Remind owners now"
 src/triggers.js               Scheduled and issue-updated handlers
 src/graph/sync.js             Teamwork Graph connector and document sync
 scripts/                      Demo project and fake data seeding
+test/                         Unit tests for the checks and the sampling (npm test)
 docs/                         Judge setup, demo script, submission text, controls, Marketplace checklist
 ```
 
@@ -128,6 +131,8 @@ node --env-file=.env scripts/seed.mjs --reset          # 12 fake changes, CHG-18
 - No external AI key and no external service. The agent runs on Atlassian Rovo, the checks are plain code.
 - Eligible for Runs on Atlassian. The app declares no egress.
 - The `.env` file used by the scripts is gitignored. Use a throwaway API token on a dev site.
+- "Remind owners now" and its result are limited to the project you are in, and Jira is asked first whether you may comment in (or browse) that project. The sweep itself then runs as the app.
+- Teamwork Graph documents are visible to everyone in the site, including people who cannot open the change in Jira. The app does not sync users or groups into the graph, so it cannot narrow this. For that reason a document holds only the change key, summary, status and the pass or exception result of each check. It holds no comments, no plan text, no timeline and no names. Do not connect the connector if change keys and summaries must stay restricted.
 - Scopes, and why:
 
 | Scope | Why |
@@ -144,7 +149,10 @@ node --env-file=.env scripts/seed.mjs --reset          # 12 fake changes, CHG-18
 - Approvals must be configured as JSM approval steps on the change workflow. The IT service management template ships Peer review and CAB statuses. The Peer review approval step needs its "approved" transition set to Approve. The CAB step can use the CAB field. See the judge guide.
 - The period rule is "changes raised (created) in the period".
 - A Bitbucket event listener cannot live in this app, because Forge does not allow Bitbucket workspace scopes together with Jira site scopes. Linked pull requests therefore come from the Jira development panel or remote links.
-- Exporting a large sample (more than 20 changes) may approach the 25 second function limit.
+- Exporting a large sample (more than 20 changes) may approach the 25 second function limit. Running the checks is capped at 50 changes per call.
+- The daily sweep checks at most 300 changes per run, newest first.
+- The PDF uses the standard PDF fonts. Characters outside Western European alphabets (for example Polish ł, Cyrillic, Chinese) print as "?".
+- The development panel is read through an internal Jira API. If Jira refuses it, the linked-change check says "not verifiable" unless remote links supply the pull request and deployment.
 - `rovo:mcp` is in Preview. Behaviour may change.
 - Source wording for ISO 27001 and SOC 2 is secondary. Check it against your licensed copy.
 

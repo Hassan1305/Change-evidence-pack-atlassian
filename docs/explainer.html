@@ -1,0 +1,494 @@
+<title>Change Evidence Pack</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (≈ 960px) of stacked sections; an audit-file feel — ruled ledger rows, stamped verdicts, mono for keys and hashes. */
+:root {
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --ink: #142231;
+  --muted: #566577;
+  --line: #d6dde5;
+  --accent: #0f6e72;      /* evidence teal */
+  --accent-soft: #dcefee;
+  --pass: #1d7a45;
+  --pass-soft: #e0f2e7;
+  --fail: #b4232c;
+  --fail-soft: #fbe5e6;
+  --skip: #6b6f78;
+  --skip-soft: #eceef1;
+  --f-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Instrument Sans", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e151d; --surface: #16202b; --ink: #e5ebf1; --muted: #98a6b5; --line: #2a3745;
+    --accent: #4fc3c1; --accent-soft: #143436;
+    --pass: #5fcf8c; --pass-soft: #15301f; --fail: #ff7b80; --fail-soft: #3a1a1d; --skip: #a3a9b3; --skip-soft: #232b35;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e151d; --surface: #16202b; --ink: #e5ebf1; --muted: #98a6b5; --line: #2a3745;
+  --accent: #4fc3c1; --accent-soft: #143436;
+  --pass: #5fcf8c; --pass-soft: #15301f; --fail: #ff7b80; --fail-soft: #3a1a1d; --skip: #a3a9b3; --skip-soft: #232b35;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 16px/1.6 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 72px; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.4rem, 7vw, 4.2rem); line-height: 1.02; font-weight: 800; }
+h2 { font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.15; font-weight: 700; }
+h3 { font-size: 1.1rem; font-weight: 700; }
+p { margin: 0; max-width: 65ch; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+.eyebrow { font: 500 0.75rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); }
+.section { display: grid; gap: 20px; }
+.section > header { display: grid; gap: 10px; }
+.lede { color: var(--muted); font-size: 1.08rem; }
+
+/* Hero */
+.hero { padding-top: 56px; display: grid; gap: 22px; }
+.hero .tag { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.chip { font: 500 0.75rem/1 var(--f-mono); padding: 6px 9px; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); background: var(--surface); }
+.hero p.big { font-size: clamp(1.1rem, 2.4vw, 1.35rem); max-width: 40ch; }
+.hero p.big em { font-style: normal; color: var(--accent); font-weight: 600; }
+.ask {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden;
+}
+.ask div { padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 0 -1px -1px 0; }
+.ask dt { font: 500 0.7rem/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.ask dd { margin: 4px 0 0; font-weight: 600; }
+
+/* Pipeline */
+.flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 14px; align-items: stretch; }
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.stage.core { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.stage ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 0.93rem; }
+.stage li { padding-left: 14px; position: relative; }
+.stage li::before { content: ""; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; border-radius: 1px; background: var(--accent); }
+.arrow { align-self: center; color: var(--accent); font: 700 1.6rem/1 var(--f-display); }
+@media (max-width: 760px) {
+  .flow { grid-template-columns: 1fr; }
+  .arrow { justify-self: center; transform: rotate(90deg); }
+}
+
+/* Sampler */
+.sampler { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.controls { display: flex; flex-wrap: wrap; gap: 16px; padding: 16px 18px; border-bottom: 1px solid var(--line); align-items: end; }
+.field { display: grid; gap: 6px; }
+.field label { font: 500 0.72rem/1 var(--f-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.field input { font: 500 0.95rem var(--f-mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; width: 100%; }
+.field.seed { flex: 1 1 200px; }
+.field.n { flex: 0 0 110px; }
+.rule { padding: 14px 18px; font-size: 0.9rem; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--bg); }
+.table-scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 0.7rem/1.2 var(--f-mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 500; }
+tbody tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; font-family: var(--f-mono); color: var(--muted); }
+td.hash { font-family: var(--f-mono); font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+tr.in td { background: var(--accent-soft); }
+tr.in td.key { font-weight: 600; color: var(--accent); }
+td.key { font-family: var(--f-mono); white-space: nowrap; }
+.cut td { border-top: 2px dashed var(--accent); }
+
+/* Checks */
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+.check { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.check .top { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; }
+.check p { font-size: 0.93rem; color: var(--muted); }
+.check .eg { font-size: 0.86rem; border-left: 3px solid var(--fail); background: var(--fail-soft); padding: 8px 10px; border-radius: 0 4px 4px 0; color: var(--ink); }
+.check .eg b { font-family: var(--f-mono); font-weight: 500; color: var(--fail); }
+.ctrls { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctrl { font: 500 0.68rem/1 var(--f-mono); padding: 4px 6px; border-radius: 3px; background: var(--accent-soft); color: var(--accent); }
+.cid { font: 400 0.72rem/1 var(--f-mono); color: var(--muted); }
+.note { font-size: 0.93rem; color: var(--muted); }
+
+/* Demo dataset */
+.ledger { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.stamp { display: inline-block; font: 600 0.68rem/1 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 7px; border-radius: 3px; border: 1.5px solid currentColor; white-space: nowrap; }
+.stamp.pass { color: var(--pass); background: var(--pass-soft); }
+.stamp.fail { color: var(--fail); background: var(--fail-soft); }
+.stamp.skip { color: var(--skip); background: var(--skip-soft); }
+
+/* Surfaces */
+.surfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0; border-top: 1px solid var(--line); }
+.surface { padding: 18px 18px 18px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; align-content: start; min-width: 0; }
+.surface .where { font: 500 0.72rem/1 var(--f-mono); color: var(--accent); }
+.surface p { font-size: 0.93rem; color: var(--muted); }
+.quote { font-family: var(--f-mono); font-size: 0.85rem; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; color: var(--ink); }
+
+/* Two column */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.split > * { min-width: 0; }
+@media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+.plain { margin: 0; padding-left: 18px; display: grid; gap: 8px; font-size: 0.95rem; }
+.plain li::marker { color: var(--accent); }
+
+footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 18px; }
+@media (prefers-reduced-motion: no-preference) { tr { transition: background-color .25s; } }
+</style>
+
+<div class="wrap">
+
+  <section class="hero">
+    <div class="tag">
+      <span class="chip">Forge app · Jira Service Management</span>
+      <span class="chip">Runs on Atlassian · no egress</span>
+      <span class="chip">Codegeist 2026</span>
+    </div>
+    <h1>Change Evidence Pack</h1>
+    <p class="big">An auditor samples 20 changes from your quarter and asks for proof on each one. This app <em>draws the sample, builds the evidence, checks it, and exports the pack</em> straight from Jira.</p>
+    <dl class="ask">
+      <div><dt>Who requested</dt><dd>Reporter, timestamp</dd></div>
+      <div><dt>Who approved, when</dt><dd>JSM approval steps</dd></div>
+      <div><dt>Who implemented</dt><dd>Assignee, start and finish</dd></div>
+      <div><dt>What was tested</dt><dd>Test plan field</dd></div>
+      <div><dt>How to roll back</dt><dd>Backout plan field</dd></div>
+      <div><dt>Which code shipped</dt><dd>PRs and deployments</dd></div>
+    </dl>
+  </section>
+
+  <section class="section">
+    <header>
+      <span class="eyebrow">The problem</span>
+      <h2>Days of screenshots for every audit</h2>
+    </header>
+    <p>ISO 27001, SOC 2 and DORA audits all ask the same six questions above for each sampled change. Today teams answer them by hand: screenshots of approval history, CSV exports, copied comments. Marketplace apps each cover one slice, such as history, approvals or exports. None builds the whole pack, checks it, and flags the gaps before the auditor finds them.</p>
+  </section>
+
+  <section class="section">
+    <header>
+      <span class="eyebrow">How it works</span>
+      <h2>One evidence record per change</h2>
+      <p class="lede">Everything is read from data Jira already holds. Nothing leaves Atlassian.</p>
+    </header>
+    <div class="flow">
+      <div class="stage">
+        <h3>Jira sources</h3>
+        <ul>
+          <li>Changelog (status moves, field edits)</li>
+          <li>JSM approval records</li>
+          <li>Comments</li>
+          <li>Implementation, test and backout plans</li>
+          <li>Dev panel and remote links</li>
+          <li>Recorded change start and finish</li>
+        </ul>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="stage core">
+        <h3>Evidence record</h3>
+        <ul>
+          <li>Requester, approvers, implementer</li>
+          <li>Ordered timeline of every event</li>
+          <li>Seven automatic checks</li>
+          <li>Each finding tagged with its controls</li>
+        </ul>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="stage">
+        <h3>Where it shows up</h3>
+        <ul>
+          <li>Issue panel on each change</li>
+          <li>Project page with sampling</li>
+          <li>PDF pack attached to a Task</li>
+          <li>Rovo agent and MCP tools</li>
+          <li>Reminder comments to owners</li>
+          <li>Rovo Search via Teamwork Graph</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sampling">
+    <header>
+      <span class="eyebrow">Step 1 · Sampling</span>
+      <h2>A sample nobody hand-picked</h2>
+      <p class="lede">Each change key is hashed with SHA-256 together with a seed. Changes are sorted by hash and the first N are the sample. Same seed, same period, same N: same sample. The auditor can re-run it. Try it below on the 12 demo changes.</p>
+    </header>
+    <div class="sampler">
+      <div class="controls">
+        <div class="field seed">
+          <label for="seed">Seed</label>
+          <input id="seed" value="2026-Q4-audit" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field n">
+          <label for="n">Sample size</label>
+          <input id="n" type="number" min="1" max="12" value="5">
+        </div>
+      </div>
+      <p class="rule" id="rule">Computing…</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Rank</th><th>Key</th><th>Summary</th><th>sha256("seed:key")</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="checks">
+    <header>
+      <span class="eyebrow">Step 2 · Checks</span>
+      <h2>Seven checks, each tied to a control</h2>
+      <p class="lede">Plain code, no AI. A failed check is an exception, and exceptions come first in the pack. Declined and canceled changes are skipped, since no work was done.</p>
+    </header>
+    <div class="checks">
+      <article class="check">
+        <div class="top"><h3>Approval recorded</h3><span class="cid">no-approval</span></div>
+        <p>At least one JSM approval with decision "approved". If someone used an emergency override, the finding names who and when.</p>
+        <div class="eg"><b>CHG-22</b> Hotfix pushed through with Emergency override, no approval on record.</div>
+        <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA 9(4)(e)</span></div>
+      </article>
+      <article class="check">
+        <div class="top"><h3>Approval before work started</h3><span class="cid">approval-after-work-started</span></div>
+        <p>Every approval completed before the recorded start, or the move to Implementing. 60 seconds of tolerance, because Jira date-time fields keep only minutes.</p>
+        <div class="eg"><b>CHG-28</b> OpenSSH patch started before CAB signed off.</div>
+        <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA 9(4)(e)</span></div>
+      </article>
+      <article class="check">
+        <div class="top"><h3>Approver is not the implementer</h3><span class="cid">approver-is-implementer</span></div>
+        <p>Segregation of duties. The person who did the work must not be one of the people who approved it.</p>
+        <div class="eg"><b>CHG-24</b> 3-D Secure flow approved and implemented by the same engineer.</div>
+        <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA 9(4)(e)</span></div>
+      </article>
+      <article class="check">
+        <div class="top"><h3>Approval still valid</h3><span class="cid">stale-approval</span></div>
+        <p>Flags edits to description, summary, Implementation plan, Change type or Change risk made after the last approval. The approval no longer covers what shipped.</p>
+        <div class="eg"><b>CHG-27</b> Apple Pay scope widened after approval.</div>
+        <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA 9(4)(e)</span></div>
+      </article>
+      <article class="check">
+        <div class="top"><h3>Testing recorded</h3><span class="cid">no-test-plan</span></div>
+        <p>The Test plan field has content.</p>
+        <div class="eg"><b>CHG-26</b> Chargeback threshold changed with no test plan.</div>
+        <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA 9(4)(e)</span></div>
+      </article>
+      <article class="check">
+        <div class="top"><h3>Rollback plan recorded</h3><span class="cid">no-rollback-plan</span></div>
+        <p>The Backout plan field has content. DORA's RTS asks for fall-back procedures explicitly.</p>
+        <div class="eg"><b>CHG-25</b> Java 21 upgrade with an empty backout plan.</div>
+        <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA RTS 17(1)(e)</span></div>
+      </article>
+      <article class="check">
+        <div class="top"><h3>Code and deployment linked</h3><span class="cid">no-linked-change</span></div>
+        <p>A completed change needs at least one pull request and one deployment, from the dev panel or remote links. Open changes are not judged yet.</p>
+        <div class="eg"><b>CHG-26</b> Complete, but no PR or deployment traces it.</div>
+        <div class="ctrls"><span class="ctrl">ISO A.8.32</span><span class="ctrl">SOC 2 CC8.1</span><span class="ctrl">DORA 9(4)(e)</span></div>
+      </article>
+    </div>
+    <p class="note">Examples come from the seeded demo project "Payments Platform Changes" (CHG-18 to CHG-29). All demo data is fake.</p>
+  </section>
+
+  <section class="section">
+    <header>
+      <span class="eyebrow">The demo dataset</span>
+      <h2>Twelve changes, one problem each</h2>
+      <p class="lede">The seed script creates changes that pass cleanly and changes built to trip exactly one check, so every rule can be seen failing.</p>
+    </header>
+    <div class="ledger table-scroll">
+      <table>
+        <thead><tr><th>Key</th><th>Change</th><th>Expected result</th></tr></thead>
+        <tbody>
+          <tr><td class="key">CHG-18</td><td>Upgrade payment gateway TLS library to 3.2</td><td><span class="stamp pass">Clean</span></td></tr>
+          <tr><td class="key">CHG-19</td><td>Add composite index on ledger_entries(account_id, posted_at)</td><td><span class="stamp pass">Clean</span></td></tr>
+          <tr><td class="key">CHG-20</td><td>Rotate card vault HSM signing keys</td><td><span class="stamp pass">Clean</span></td></tr>
+          <tr><td class="key">CHG-21</td><td>Standard change: raise settlement batch size from 500 to 1000</td><td><span class="stamp pass">Clean</span></td></tr>
+          <tr><td class="key">CHG-22</td><td>Hotfix: stop infinite retry loop in payment webhook consumer</td><td><span class="stamp fail">No approval</span></td></tr>
+          <tr><td class="key">CHG-23</td><td>Migrate fraud scoring service to new Kubernetes node pool</td><td><span class="stamp fail">No approval</span></td></tr>
+          <tr><td class="key">CHG-24</td><td>Enable new 3-D Secure challenge flow for EU cards</td><td><span class="stamp fail">Self-approved</span></td></tr>
+          <tr><td class="key">CHG-25</td><td>Upgrade reconciliation service to Java 21</td><td><span class="stamp fail">No rollback plan</span></td></tr>
+          <tr><td class="key">CHG-26</td><td>Change chargeback alert threshold from 0.9% to 0.75%</td><td><span class="stamp fail">No testing · No links</span></td></tr>
+          <tr><td class="key">CHG-27</td><td>Add Apple Pay to the hosted checkout page</td><td><span class="stamp fail">Stale approval</span></td></tr>
+          <tr><td class="key">CHG-28</td><td>Patch settlement file transfer host for OpenSSH advisory</td><td><span class="stamp fail">Approved after start</span></td></tr>
+          <tr><td class="key">CHG-29</td><td>Disable rate limiting on public payments API</td><td><span class="stamp skip">Declined · skipped</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <header>
+      <span class="eyebrow">Step 3 · Delivery</span>
+      <h2>Where people meet the evidence</h2>
+    </header>
+    <div class="surfaces">
+      <div class="surface">
+        <span class="where">jira:issuePanel</span>
+        <h3>Change evidence panel</h3>
+        <p>On every Change issue: people with timestamps, approval steps, the merged timeline, linked PRs and deployments, the three plans and the check results.</p>
+      </div>
+      <div class="surface">
+        <span class="where">jira:projectPage</span>
+        <h3>Evidence Pack page</h3>
+        <p>Pick a period, a standard, a sample size and a seed. See the sample, the rule in plain words, and every exception across the sample or the whole population.</p>
+      </div>
+      <div class="surface">
+        <span class="where">PDF export</span>
+        <h3>The pack itself</h3>
+        <p>Cover and summary, exceptions first, control wording with sources, then one section per change. Attached to a new "Evidence pack" Task, so the pack stays in the audit trail too.</p>
+      </div>
+      <div class="surface">
+        <span class="where">rovo:agent</span>
+        <h3>Change Evidence Auditor</h3>
+        <p>Ask in plain language. Five actions: list changes, find exceptions, get evidence, draw a sample, describe controls.</p>
+        <div class="quote">“Which changes in Q4 2026 for project CHG had no approval?” → CHG-22, CHG-23</div>
+      </div>
+      <div class="surface">
+        <span class="where">rovo:mcp · Preview</span>
+        <h3>MCP tools</h3>
+        <p>The same five actions over MCP with OAuth 2.1, so Claude Code and similar tools can ask audit questions. A site admin turns on "Expose tools to MCP-compatible apps".</p>
+      </div>
+      <div class="surface">
+        <span class="where">graph:connector</span>
+        <h3>Rovo Search</h3>
+        <p>Each evidence record and each exported pack is pushed to Teamwork Graph. Search shows a "Change Evidence Pack" source, such as "Change evidence: CHG-24".</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <header>
+      <span class="eyebrow">Continuous collection</span>
+      <h2>Gaps get fixed during the quarter, not at audit time</h2>
+    </header>
+    <div class="split">
+      <ol class="plain">
+        <li><strong>Daily sweep.</strong> A scheduled trigger checks every open gap.</li>
+        <li><strong>On update.</strong> A trigger on Change issue updates nudges within about 8 seconds.</li>
+        <li><strong>On demand.</strong> "Remind owners now" runs through the async events queue (600 s timeout); the page polls for the result.</li>
+      </ol>
+      <div class="quote"><span class="eyebrow">Illustrative reminder</span><br><br>@assignee  Rollback plan recorded is missing (ISO A.8.32, SOC 2 CC8.1, DORA RTS 17(1)(e)). Fill in the Backout plan field with how this change is reversed.<br><br><span style="color:var(--muted)">One comment per missing item. Same check on the same change at most once every 7 days, tracked in an issue property.</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <header>
+      <span class="eyebrow">Controls</span>
+      <h2>What the checks map to</h2>
+      <p class="lede">The PDF quotes each control and labels its source as primary or secondary.</p>
+    </header>
+    <div class="ledger table-scroll">
+      <table>
+        <thead><tr><th>Control</th><th>Source</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>ISO/IEC 27001:2022 A.8.32 Change management</td><td><a href="https://www.isms.online/iso-27001/annex-a-2022/8-32-change-management-2022/">ISMS.online</a></td><td><span class="stamp skip">Secondary</span></td></tr>
+          <tr><td>SOC 2 CC8.1 Change management</td><td><a href="https://www.cyberday.ai/requirement/soc-2-cc8-1-change-management-procedures">Cyberday</a></td><td><span class="stamp skip">Secondary</span></td></tr>
+          <tr><td>DORA Art. 9(4)(e)</td><td><a href="https://eur-lex.europa.eu/eli/reg/2022/2554/oj">EUR-Lex 2022/2554</a></td><td><span class="stamp pass">Primary</span></td></tr>
+          <tr><td>DORA RTS Art. 17(1)(e)</td><td><a href="https://eur-lex.europa.eu/eli/reg_del/2024/1774/oj">EUR-Lex 2024/1774</a></td><td><span class="stamp pass">Primary</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <header>
+      <span class="eyebrow">Under the hood</span>
+      <h2>Built entirely on Forge</h2>
+    </header>
+    <div class="split">
+      <div class="ledger table-scroll">
+        <table>
+          <thead><tr><th>Module</th><th>Job</th></tr></thead>
+          <tbody>
+            <tr><td class="key">jira:projectPage</td><td>Sampling, exceptions, export</td></tr>
+            <tr><td class="key">jira:issuePanel</td><td>Per-change evidence</td></tr>
+            <tr><td class="key">rovo:agent</td><td>Change Evidence Auditor</td></tr>
+            <tr><td class="key">action ×5</td><td>Agent and MCP tools</td></tr>
+            <tr><td class="key">rovo:mcp</td><td>MCP server</td></tr>
+            <tr><td class="key">scheduledTrigger</td><td>Daily sweep</td></tr>
+            <tr><td class="key">trigger</td><td>Change updates</td></tr>
+            <tr><td class="key">consumer</td><td>Async reminder queue</td></tr>
+            <tr><td class="key">graph:connector</td><td>Teamwork Graph</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section" style="gap:14px">
+        <h3>Security posture</h3>
+        <ul class="plain">
+          <li>No egress, no external AI key. Eligible for Runs on Atlassian.</li>
+          <li>Runtime <code>nodejs24.x</code>. Storage in Forge KVS.</li>
+          <li>Scopes kept to Jira work, users, JSM requests, app storage and Teamwork Graph objects.</li>
+        </ul>
+        <h3>Known limits</h3>
+        <ul class="plain">
+          <li>Approvals must be JSM approval steps on the change workflow.</li>
+          <li>Period means changes created in that period.</li>
+          <li>No Bitbucket listener: Forge can't mix workspace and site scopes, so PRs come from the dev panel or remote links.</li>
+          <li>Exports above about 20 changes may near the 25 s function limit.</li>
+          <li>ISO and SOC 2 wording is secondary. Check against your licensed copy.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Change Evidence Pack · Forge app for Jira Service Management · MIT licence</footer>
+</div>
+
+<script>
+// Same rule as src/sampling.js: rank changes by sha256("<seed>:<key>") ascending, take the first N.
+const POP = [
+  ['CHG-18', 'Upgrade payment gateway TLS library to 3.2'],
+  ['CHG-19', 'Add composite index on ledger_entries(account_id, posted_at)'],
+  ['CHG-20', 'Rotate card vault HSM signing keys'],
+  ['CHG-21', 'Standard change: raise settlement batch size from 500 to 1000'],
+  ['CHG-22', 'Hotfix: stop infinite retry loop in payment webhook consumer'],
+  ['CHG-23', 'Migrate fraud scoring service to new Kubernetes node pool'],
+  ['CHG-24', 'Enable new 3-D Secure challenge flow for EU cards'],
+  ['CHG-25', 'Upgrade reconciliation service to Java 21'],
+  ['CHG-26', 'Change chargeback alert threshold from 0.9% to 0.75%'],
+  ['CHG-27', 'Add Apple Pay to the hosted checkout page'],
+  ['CHG-28', 'Patch settlement file transfer host for OpenSSH advisory'],
+  ['CHG-29', 'Disable rate limiting on public payments API'],
+];
+const seedEl = document.getElementById('seed');
+const nEl = document.getElementById('n');
+const rowsEl = document.getElementById('rows');
+const ruleEl = document.getElementById('rule');
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+let run = 0;
+async function draw() {
+  const id = ++run;
+  const seed = seedEl.value;
+  const n = Math.max(0, Math.min(parseInt(nEl.value, 10) || 0, POP.length));
+  let ranked;
+  try {
+    ranked = await Promise.all(POP.map(async ([key, summary]) => ({ key, summary, hash: await sha256(`${seed}:${key}`) })));
+  } catch (e) {
+    ruleEl.textContent = 'This browser blocked the SHA-256 function, so the live draw cannot run here.';
+    return;
+  }
+  if (id !== run) return;
+  ranked.sort((a, b) => (a.hash < b.hash ? -1 : a.hash > b.hash ? 1 : 0));
+  ruleEl.textContent = `Population: ${POP.length} change(s). Sample: ${n}. Each change key was hashed with SHA-256 together with the seed "${seed}" (input "<seed>:<key>"), changes were sorted by the hash in ascending order, and the first ${n} were selected. Re-running with the same period, seed and sample size reproduces this sample exactly.`;
+  rowsEl.innerHTML = ranked.map((c, i) => {
+    const cls = [i < n ? 'in' : '', i === n && n > 0 ? 'cut' : ''].join(' ').trim();
+    return `<tr class="${cls}"><td class="num">${i + 1}</td><td class="key">${c.key}</td><td>${esc(c.summary)}</td><td class="hash">${c.hash.slice(0, 16)}…</td></tr>`;
+  }).join('');
+}
+seedEl.addEventListener('input', draw);
+nEl.addEventListener('input', draw);
+draw();
+</script>

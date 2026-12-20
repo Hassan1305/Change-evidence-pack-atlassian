@@ -1,12 +1,11 @@
-// Teamwork Graph connector: pushes each change's evidence record, and each exported pack, into
-// the graph as documents so Rovo search and chat can find "evidence for CHG-24" anywhere in the
-// site. The connection id arrives through onConnectionChange when an admin connects the app
+// Teamwork Graph connector: pushes a short entry for each change (key, summary, status and check
+// results) and for each exported pack into the graph as documents, so Rovo search and chat can
+// find "evidence for CHG-24" anywhere in the site. The connection id arrives through onConnectionChange when an admin connects the app
 // (Connected apps > app > Connections > Connect) and is kept in Forge storage.
 import { graph } from '@forge/teamwork-graph';
 import { kvs } from '@forge/kvs';
 import { route } from '@forge/api';
 import { jiraClient } from '../jira/client';
-import { adfToText } from '../adf';
 
 const CONNECTION_KEY = 'graph-connection';
 const BATCH = 100;
@@ -44,7 +43,7 @@ export async function syncPackDocument({ issueKey, fileName, meta, sample, check
   const now = new Date().toISOString();
   const text = [
     `Change evidence pack for ${meta.projectKey}, period ${meta.start} to ${meta.end}, standard ${meta.standardLabel}.`,
-    `Generated ${meta.generatedAt} by ${meta.generatedBy}. File ${fileName} attached to ${issueKey}.`,
+    `Generated ${meta.generatedAt}. File ${fileName} attached to ${issueKey}.`,
     `Sample: ${sample.map((c) => c.key).join(', ')}.`,
     `Exceptions: ${checks.totalExceptions}. ${Object.entries(checks.byCheck).map(([id, n]) => `${id}: ${n}`).join('; ') || 'none'}.`,
     meta.rule,
@@ -61,27 +60,22 @@ export async function syncPackDocument({ issueKey, fileName, meta, sample, check
   return push([doc], connection.connectionId);
 }
 
+// The document for one change.
+//
+// Privacy: every document this app pushes is visible to everyone in the site (see the
+// `permissions` block in baseDocument), including people who cannot open the change in Jira.
+// Narrower visibility would need the app to also sync users and groups into the graph, which it
+// does not do. So the document deliberately holds very little: the key, the summary, the status
+// and the pass or exception result of each check. It never holds comments, plan text, the
+// timeline, names of people or the detail text of a check. Anyone who needs those opens the
+// change in Jira, where Jira's own permissions apply.
 function evidenceDocument(ev, checks, baseUrl) {
-  const who = (list) => (list && list.length ? list.map((p) => p.name).join(', ') : 'none');
   const lines = [
     `${ev.key}: ${ev.summary}`,
-    `Status ${ev.status}. Type ${ev.changeType || 'n/a'}. Risk ${ev.risk || 'n/a'}.`,
-    `Requested by ${ev.requester?.name || 'unknown'} on ${when(ev.created)}.`,
-    `Implemented by ${ev.implementer?.name || 'unassigned'}${ev.actualStart ? `, started ${when(ev.actualStart)}` : ''}${ev.actualEnd ? `, finished ${when(ev.actualEnd)}` : ''}.`,
-    `Change managers: ${who(ev.changeManagers)}. CAB: ${who(ev.cab)}.`,
-    'Approvals:',
-    ...(ev.approvals.length
-      ? ev.approvals.map((a) => `- ${a.name}: ${a.decision} by ${a.approvers.filter((x) => x.decision !== 'pending').map((x) => x.name).join(', ') || 'nobody yet'}, requested ${when(a.requested)}, decided ${when(a.completed) || 'not yet'}`)
-      : ['- none recorded']),
+    `Status ${ev.status}.`,
     'Checks:',
-    ...checks.findings.map((f) => `- ${f.passed ? 'PASS' : 'EXCEPTION'} ${f.title} (${f.controls.map((c) => c.label).join(', ')}): ${f.detail}`),
-    'Linked code and deployments:',
-    ...(ev.links.length ? ev.links.map((l) => `- ${l.kind}: ${l.title} ${l.url}`) : ['- none']),
-    'Order of events:',
-    ...ev.timeline.map((e) => `- ${when(e.at)} ${e.type}: ${e.detail}${e.actor ? ` (${e.actor})` : ''}`),
-    `Implementation plan: ${adfToText(ev.plans.implementation).trim() || 'not recorded'}`,
-    `Test plan: ${adfToText(ev.plans.test).trim() || 'not recorded'}`,
-    `Rollback plan: ${adfToText(ev.plans.backout).trim() || 'not recorded'}`,
+    ...checks.findings.map((f) => `- ${f.passed ? 'PASS' : f.notVerifiable ? 'NOT VERIFIABLE' : 'EXCEPTION'} ${f.title} (${f.controls.map((c) => c.label).join(', ')})`),
+    'Open the change in Jira for the full evidence record.',
   ];
   return baseDocument({
     id: `change-evidence:${ev.key}`,
@@ -104,6 +98,7 @@ function baseDocument({ id, displayName, url, createdAt, text, labels, category 
     url,
     createdAt: toIso(createdAt) || now.toISOString(),
     lastUpdatedAt: now.toISOString(),
+    // ATLASSIAN_WORKSPACE means "everyone in this site". Keep the content above minimal because of it.
     permissions: [{ accessControls: [{ principals: [{ type: 'ATLASSIAN_WORKSPACE' }] }] }],
     'atlassian:document': {
       type: { category },
@@ -135,7 +130,6 @@ async function siteBaseUrl() {
   return cachedBase;
 }
 
-const when = (iso) => (iso ? iso.replace('T', ' ').slice(0, 16) : '');
 const toIso = (v) => {
   if (!v) return null;
   const d = new Date(v);

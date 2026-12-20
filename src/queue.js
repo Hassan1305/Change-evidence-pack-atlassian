@@ -13,8 +13,11 @@ const resultKey = (projectKey) => `last-sweep:${projectKey || 'all'}`;
 // Called from the project page button. Returns at once with the time the job was queued.
 export async function enqueueSweep({ projectKey }) {
   const queuedAt = new Date().toISOString();
-  await queue.push({ body: { projectKey, queuedAt } });
+  // Store "queued" first, then push. The consumer can start within moments of the push; if it
+  // finished before we wrote "queued", our write would overwrite its result and the page would
+  // wait for an answer that had already been replaced.
   await kvs.set(resultKey(projectKey), { status: 'queued', queuedAt });
+  await queue.push({ body: { projectKey, queuedAt } });
   return { status: 'queued', queuedAt };
 }
 
