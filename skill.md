@@ -8,7 +8,7 @@ description: Answer change management audit questions (ISO 27001 A.8.32, SOC 2 C
 Use this skill with the Change Evidence Pack MCP server. Connect it first:
 
 ```
-claude mcp add --transport http change-evidence https://mcp.atlassian.com/forge/<app-id>
+claude mcp add --transport http change-evidence https://mcp.atlassian.com/forge/a1abef58-eb29-43ae-8a81-e48ae0b674c2
 ```
 
 Then run `/mcp` and authenticate. The site admin must have enabled "Expose tools to MCP-compatible apps" for the app in Atlassian admin, Connected apps.

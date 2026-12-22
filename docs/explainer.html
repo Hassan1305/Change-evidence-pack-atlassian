@@ -1,5 +1,8 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Change Evidence Pack</title>
-<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -358,7 +361,7 @@ footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--li
       <div class="surface">
         <span class="where">graph:connector</span>
         <h3>Rovo Search</h3>
-        <p>Each evidence record and each exported pack is pushed to Teamwork Graph. Search shows a "Change Evidence Pack" source, such as "Change evidence: CHG-24".</p>
+        <p>A short entry for each change (key, summary, status and check results) and each exported pack is pushed to Teamwork Graph. Search shows a "Change Evidence Pack" source, such as "Change evidence: CHG-24".</p>
       </div>
     </div>
   </section>
@@ -374,7 +377,7 @@ footer { color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--li
         <li><strong>On update.</strong> A trigger on Change issue updates nudges within about 8 seconds.</li>
         <li><strong>On demand.</strong> "Remind owners now" runs through the async events queue (600 s timeout); the page polls for the result.</li>
       </ol>
-      <div class="quote"><span class="eyebrow">Illustrative reminder</span><br><br>@assignee  Rollback plan recorded is missing (ISO A.8.32, SOC 2 CC8.1, DORA RTS 17(1)(e)). Fill in the Backout plan field with how this change is reversed.<br><br><span style="color:var(--muted)">One comment per missing item. Same check on the same change at most once every 7 days, tracked in an issue property.</span></div>
+      <div class="quote"><span class="eyebrow">Illustrative reminder</span><br><br>@assignee  Rollback plan recorded is missing (ISO A.8.32, SOC 2 CC8.1, DORA RTS 17(1)(e)). Fill in the Backout plan field with how this change is reversed.<br><br><span style="color:var(--muted)">One comment per change, listing each missing item. Same check on the same change at most once every 7 days, tracked in an issue property.</span></div>
     </div>
   </section>
 

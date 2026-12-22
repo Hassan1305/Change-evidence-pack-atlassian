@@ -1,17 +1,32 @@
+<p align="center">
+  <img src="docs/images/hero.jpg" alt="Change Evidence Pack: audit-ready change evidence for Jira Service Management, covering DORA, SOC 2 and ISO 27001" width="860">
+</p>
+
 # Change Evidence Pack
 
-A Forge app for Jira Service Management that builds the whole audit evidence pack for sampled change requests, checks it automatically, and keeps it complete during the quarter. Built for Atlassian Codegeist 2026, category Specialized Industries (finance and regulated teams).
+**Audit-ready change evidence, straight from Jira Service Management.**
+Draw a sample anyone can re-run, check every change against ISO 27001, SOC 2 and DORA, and export the whole pack as one PDF.
 
-Who it is for: change managers and auditors at banks, insurers, payment firms and other financial entities under DORA, and any team facing SOC 2 or ISO 27001 change-management audits. Every approval, test, rollback plan and deployment behind a change is checked against those controls, and the evidence is findable in Rovo through Teamwork Graph. When the app cannot read a source, it says "not verifiable" and asks for a manual check. It never invents an exception.
+![Atlassian Forge](https://img.shields.io/badge/Atlassian-Forge-0052CC?logo=atlassian&logoColor=white)
+![Codegeist 2026](https://img.shields.io/badge/Codegeist-2026-6554C0)
+![No egress](https://img.shields.io/badge/egress-none-1F845A)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-- Install link: https://developer.atlassian.com/console/install/a1abef58-eb29-43ae-8a81-e48ae0b674c2?signature=AYABeMfHt0FgfruBOQL6SsJFQPUAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBGw3KcW2uIuuTKasVp21T3wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDMYmzW1QQZgXKNm44QIBEIA7dLVpuyNLlh8x2FRgra%2Fb0eUiMRe8pllk3wh%2FKgBB6WN61IRaSQHbbfivQpCZpP6Ola6gNo%2FWffTfvoIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGZupMNtdD9dvBRlD8e0wlNAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxZZjASURpiesiH22AgEQgDstW9UbPGN97TYk198WLFp9VvUDRP1qdQNQr227xBXQCtoR6c42jVVVqdk5%2BrItsDGdyvOE%2Fz8Sp0TLhQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe3jkI7XfTp3vTrUokG3visAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzJ6E9FmVYz2CmJyggCARCAO%2BggJCuYiXzWkkP7RAPwPJZa27ZPrtM7sgO4QydE9k8kIj%2Bvx0G5lcobSITAWi702h2aFyU3xo2vpH7NAgAAAAAMAAAQAAAAAAAAAAAAAAAAAMtq7jOG%2BQ%2FTdKGRylf0Qf3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIgYoUojMgVKoI768yVu262GUQr89%2FLaMqEQO6rrym1EOinFxegl%2FaNhKdC41ixfG2iVKrV6h18W%2BJjF8G2P2R4dHE%3D&product=jira
-- Judge setup: [docs/judge-setup.md](docs/judge-setup.md)
+**[Install on your Jira site](https://developer.atlassian.com/console/install/a1abef58-eb29-43ae-8a81-e48ae0b674c2?signature=AYABeMfHt0FgfruBOQL6SsJFQPUAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBGw3KcW2uIuuTKasVp21T3wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDMYmzW1QQZgXKNm44QIBEIA7dLVpuyNLlh8x2FRgra%2Fb0eUiMRe8pllk3wh%2FKgBB6WN61IRaSQHbbfivQpCZpP6Ola6gNo%2FWffTfvoIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGZupMNtdD9dvBRlD8e0wlNAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxZZjASURpiesiH22AgEQgDstW9UbPGN97TYk198WLFp9VvUDRP1qdQNQr227xBXQCtoR6c42jVVVqdk5%2BrItsDGdyvOE%2Fz8Sp0TLhQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe3jkI7XfTp3vTrUokG3visAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzJ6E9FmVYz2CmJyggCARCAO%2BggJCuYiXzWkkP7RAPwPJZa27ZPrtM7sgO4QydE9k8kIj%2Bvx0G5lcobSITAWi702h2aFyU3xo2vpH7NAgAAAAAMAAAQAAAAAAAAAAAAAAAAAMtq7jOG%2BQ%2FTdKGRylf0Qf3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIgYoUojMgVKoI768yVu262GUQr89%2FLaMqEQO6rrym1EOinFxegl%2FaNhKdC41ixfG2iVKrV6h18W%2BJjF8G2P2R4dHE%3D&product=jira)** · **[Judge setup](docs/judge-setup.md)** · [Control wording](docs/controls.md) · [Privacy](docs/privacy.md)
+
+Built for change managers and auditors at banks, insurers, payment firms and other financial entities under DORA, and for any team facing SOC 2 or ISO 27001 change-management audits. When the app cannot read a source, it says "not verifiable" and asks for a manual check. It never invents an exception.
+
+| A sample anyone can re-run | Exceptions name their control | Evidence on each change |
+| --- | --- | --- |
+| ![Project page with period, standard, sample size and seed, and the sampling rule](docs/images/project-page.jpg) | ![Exceptions list with the control behind each finding](docs/images/exceptions.jpg) | ![Evidence panel on a change with a failed segregation of duties check](docs/images/issue-panel.jpg) |
+| **Owners hear about gaps** | **One PDF for the auditor** | **Or just ask Rovo** |
+| ![Internal note that names the missing item, the control and the fix](docs/images/owner-note.jpg) | ![Exported PDF with quoted control wording and sources](docs/images/pdf-pack.jpg) | ![Rovo agent listing changes without approval](docs/images/rovo-agent.jpg) |
 
 ## The problem
 
 Auditors for ISO 27001, SOC 2 and DORA sample changes, for example 20 from a quarter, and ask for full evidence on each one. Who requested it, who approved it and when, who implemented it, what was tested, how to roll back, and which code and deployment it maps to. Teams spend days on screenshots and CSV exports.
 
-The Atlassian Community thread ["How do you prepare change management evidence from Jira for ..."](https://community.atlassian.com/forums/Jira-questions/How-do-you-prepare-change-management-evidence-from-Jira-for/qaq-p/3268057) has 15 replies and no whole solution. Existing Marketplace apps each cover one slice (history, approvals, checklists, exports). Nothing builds the full pack, checks it, and flags gaps.
+The Atlassian Community thread ["How do you prepare change management evidence from Jira for ..."](https://community.atlassian.com/forums/Jira-questions/How-do-you-prepare-change-management-evidence-from-Jira-for/qaq-p/3268057) has 15 replies and no whole solution. Existing Marketplace apps each cover one slice (history, approvals, checklists, exports). We did not find one that builds the full pack, checks it, and flags gaps.
 
 ## What the app does
 
@@ -69,6 +84,17 @@ The PDF labels each source as primary or secondary.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  A["Jira and JSM<br/>changelog, approvals, plans, links"] --> B["Evidence record"]
+  B --> C["Seven checks<br/>ISO 27001, SOC 2, DORA"]
+  C --> D["Project page and issue panel"]
+  C --> E["PDF pack on a Jira task"]
+  C --> F["Rovo agent and MCP tools"]
+  C --> G["Owner reminders"]
+  C --> H["Teamwork Graph and Rovo Search"]
+```
+
 ```
 manifest.yml                  Forge modules, scopes, runtime
 src/index.js                  Exports every function handler
@@ -101,14 +127,14 @@ docs/                         Judge setup, control wording, privacy policy, expl
 
 Short version. The step-by-step guide is in [docs/judge-setup.md](docs/judge-setup.md).
 
-Judges with an install link: open https://developer.atlassian.com/console/install/a1abef58-eb29-43ae-8a81-e48ae0b674c2?signature=AYABeMfHt0FgfruBOQL6SsJFQPUAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBGw3KcW2uIuuTKasVp21T3wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDMYmzW1QQZgXKNm44QIBEIA7dLVpuyNLlh8x2FRgra%2Fb0eUiMRe8pllk3wh%2FKgBB6WN61IRaSQHbbfivQpCZpP6Ola6gNo%2FWffTfvoIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGZupMNtdD9dvBRlD8e0wlNAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxZZjASURpiesiH22AgEQgDstW9UbPGN97TYk198WLFp9VvUDRP1qdQNQr227xBXQCtoR6c42jVVVqdk5%2BrItsDGdyvOE%2Fz8Sp0TLhQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe3jkI7XfTp3vTrUokG3visAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzJ6E9FmVYz2CmJyggCARCAO%2BggJCuYiXzWkkP7RAPwPJZa27ZPrtM7sgO4QydE9k8kIj%2Bvx0G5lcobSITAWi702h2aFyU3xo2vpH7NAgAAAAAMAAAQAAAAAAAAAAAAAAAAAMtq7jOG%2BQ%2FTdKGRylf0Qf3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIgYoUojMgVKoI768yVu262GUQr89%2FLaMqEQO6rrym1EOinFxegl%2FaNhKdC41ixfG2iVKrV6h18W%2BJjF8G2P2R4dHE%3D&product=jira, choose a Jira site, then follow the judge guide to wire approvals and (optionally) seed demo data.
+Judges with an install link: open the [install link](https://developer.atlassian.com/console/install/a1abef58-eb29-43ae-8a81-e48ae0b674c2?signature=AYABeMfHt0FgfruBOQL6SsJFQPUAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBGw3KcW2uIuuTKasVp21T3wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDMYmzW1QQZgXKNm44QIBEIA7dLVpuyNLlh8x2FRgra%2Fb0eUiMRe8pllk3wh%2FKgBB6WN61IRaSQHbbfivQpCZpP6Ola6gNo%2FWffTfvoIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGZupMNtdD9dvBRlD8e0wlNAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxZZjASURpiesiH22AgEQgDstW9UbPGN97TYk198WLFp9VvUDRP1qdQNQr227xBXQCtoR6c42jVVVqdk5%2BrItsDGdyvOE%2Fz8Sp0TLhQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe3jkI7XfTp3vTrUokG3visAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzJ6E9FmVYz2CmJyggCARCAO%2BggJCuYiXzWkkP7RAPwPJZa27ZPrtM7sgO4QydE9k8kIj%2Bvx0G5lcobSITAWi702h2aFyU3xo2vpH7NAgAAAAAMAAAQAAAAAAAAAAAAAAAAAMtq7jOG%2BQ%2FTdKGRylf0Qf3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIgYoUojMgVKoI768yVu262GUQr89%2FLaMqEQO6rrym1EOinFxegl%2FaNhKdC41ixfG2iVKrV6h18W%2BJjF8G2P2R4dHE%3D&product=jira), choose a Jira site, then follow the judge guide to wire approvals and (optionally) seed demo data.
 
 Developers on their own dev site (Forge CLI 15, Node 24):
 
 ```
-npm install
+npm ci
 forge login
-forge register        # only if you are not using the existing app id
+forge register        # required: creates your own app id in manifest.yml
 forge deploy
 forge install -p Jira
 forge tunnel          # optional, for live development
@@ -124,7 +150,9 @@ node --env-file=.env scripts/add-demo-agents.mjs       # Atlassian demo sites on
 node --env-file=.env scripts/seed.mjs --reset          # 12 fake changes, CHG-18 to CHG-29, covering every check
 ```
 
-`--reset` deletes every CHG issue first.
+The seed script only works on an Atlassian demo site with the standard sample users. On any other site, use the [quick test without seeding](docs/judge-setup.md#quick-test-without-seeding-any-site).
+
+**`--reset` deletes the issues in CHG first (up to 100 per run). Never run it on a real project.** Jira assigns the keys, so in a new project they normally start at CHG-1, not CHG-18.
 
 ## Security and data notes
 
@@ -157,6 +185,10 @@ node --env-file=.env scripts/seed.mjs --reset          # 12 fake changes, CHG-18
 - The development panel is read through an internal Jira API. If Jira refuses it, the linked-change check says "not verifiable" unless remote links supply the pull request and deployment.
 - `rovo:mcp` is in Preview. Behaviour may change.
 - Source wording for ISO 27001 and SOC 2 is secondary. Check it against your licensed copy.
+
+## Team
+
+Built by [Hassan Nawaz Khan](https://github.com/Hassan1305) and [Bilal Walker](https://github.com/BilalWalker) for Atlassian Codegeist 2026.
 
 ## Licence
 
