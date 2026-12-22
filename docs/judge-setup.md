@@ -50,7 +50,7 @@ The app reads JSM approval records. They exist only if the workflow has approval
 1. Open the CHG project, then Project settings > Workflows (or Work types > Change > Workflow).
 2. Edit the Change workflow.
 3. Select the **Peer review** status. In the side panel choose Properties or Update approval.
-4. Set the approvers field to **Change managers**.
+4. Set the approvers field to **Change managers** (a new project starts with "Approvers").
 5. Set the "approved" transition to **Approve** (this is the step people often miss).
 6. Select the **CAB** status. Add or update the approval, and set the approvers field to **CAB**.
 7. Publish the workflow.
@@ -92,11 +92,11 @@ Expected result. Jira assigns the keys: the ones below come from our demo site, 
 
 ### Quick test without seeding (any site)
 
-1. In CHG, create a work item of type **Change**. Fill in **Test plan**, leave **Backout plan** empty, and assign it to yourself.
-2. Open it and look at the **Change evidence** panel. Expected: "Approval recorded" and "Rollback plan recorded" are exceptions, and "Testing recorded" passes.
+1. In CHG, create a work item of type **Change** and choose a **Request type**, for example "Upgrade or change a managed system". Fill in **Test plan**, leave **Backout plan** empty, and assign it to yourself.
+2. Open it and click the **Change evidence** button under the title. The panel appears below the details. Expected: "Approval recorded" and "Rollback plan recorded" are exceptions, and "Testing recorded" passes.
 3. Open **Change Evidence Pack** in the project sidebar, set a period that includes today, and click **Build change list**. The checks run on the sample automatically.
 4. Fill in **Backout plan** and reload the change. The rollback exception is gone.
-5. With the approval steps from step 3 wired, move the change to Peer review and approve it. The approval appears in the panel with the approver and the time.
+5. Finish the approval steps in section 3, then create a **new** change (approvals are only requested on changes that enter Peer review after the workflow is published). Choose a request type and add yourself to **Change managers**. New changes start in Peer review, so click **Approve**. The approval appears in the panel with the approver and the time. If you are also the assignee, "Approver is not the implementer" is reported as an exception, which is correct.
 
 ## 5. Enable MCP (optional, Preview)
 

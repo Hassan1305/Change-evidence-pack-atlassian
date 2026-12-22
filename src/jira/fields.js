@@ -3,13 +3,14 @@
 import { route } from '@forge/api';
 import { jiraClient } from './client';
 
-// Field names as created by the JSM "IT service management" template.
+// Field names as created by the JSM "IT service management" template. Some names
+// differ between sites, so an entry can be a list: the first name that exists on the site is used.
 const FIELD_NAMES = {
   changeType: 'Change type',
   changeRisk: 'Change risk',
   changeReason: 'Change reason',
-  actualStart: 'Change start date',
-  actualEnd: 'Change completion date',
+  actualStart: ['Change start date', 'Actual start'],
+  actualEnd: ['Change completion date', 'Actual end'],
   implementationPlan: 'Implementation plan',
   backoutPlan: 'Backout plan',
   testPlan: 'Test plan',
@@ -17,6 +18,7 @@ const FIELD_NAMES = {
   plannedEnd: 'Planned end',
   changeManagers: 'Change managers',
   cab: 'CAB',
+  approvals: 'Approvals',
   requestType: 'Request Type',
 };
 
@@ -28,8 +30,9 @@ export async function getFieldIds() {
   if (!res.ok) throw new Error(`Field lookup failed: ${res.status}`);
   const all = await res.json();
   const ids = {};
-  for (const [alias, name] of Object.entries(FIELD_NAMES)) {
-    const match = all.find((f) => f.name === name);
+  for (const [alias, names] of Object.entries(FIELD_NAMES)) {
+    // [].concat turns a single name into a one-item list, so both forms are handled the same way.
+    const match = [].concat(names).map((name) => all.find((f) => f.name === name)).find(Boolean);
     ids[alias] = match ? match.id : null;
   }
   cache = ids;

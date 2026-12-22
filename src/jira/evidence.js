@@ -9,7 +9,7 @@ import { toUtcIso } from '../time';
 
 export async function buildEvidence(issueKey) {
   const f = await getFieldIds();
-  const [issue, changelog, approvals, comments] = await Promise.all([
+  const [issue, changelog, requestApprovals, comments] = await Promise.all([
     getJson(route`/rest/api/3/issue/${issueKey}?expand=renderedFields`),
     getAllChangelog(issueKey),
     getApprovals(issueKey),
@@ -19,6 +19,9 @@ export async function buildEvidence(issueKey) {
   const { links, unavailable: linksUnavailable } = await fetchLinks(issue.id, issue.key);
 
   const fields = issue.fields;
+  // A change created without a request type is not a "request", so the approvals API answers 404
+  // even when somebody approved it. Jira keeps the same records in the issue's Approvals field.
+  const approvals = requestApprovals ?? fields[f.approvals] ?? [];
   const person = (u) => (u ? { accountId: u.accountId, name: u.displayName } : null);
   const people = (list) => (list || []).map(person);
 
@@ -85,7 +88,7 @@ function buildTimeline(record, changelog, f) {
 
   push(record.created, 'created', record.requester?.name, `Change raised: ${record.summary}`);
 
-  const auditedFields = new Set(['status', 'description', 'summary', 'assignee', 'reporter', 'Implementation plan', 'Backout plan', 'Test plan', 'Change start date', 'Change completion date', 'Change managers', 'CAB', 'Change type', 'Change risk']);
+  const auditedFields = new Set(['status', 'description', 'summary', 'assignee', 'reporter', 'Implementation plan', 'Backout plan', 'Test plan', 'Change start date', 'Change completion date', 'Actual start', 'Actual end', 'Change managers', 'CAB', 'Change type', 'Change risk']);
   for (const h of changelog) {
     for (const item of h.items) {
       if (!auditedFields.has(item.field)) continue;
@@ -125,11 +128,11 @@ async function getAllChangelog(issueKey) {
   return out;
 }
 
-// Approvals only exist for Jira Service Management requests. A 404 means "not a JSM request",
-// which we treat as "no approvals" rather than an error.
+// Reads the approval records of a Jira Service Management request. A 404 means "not a JSM
+// request", which is not an error: null tells buildEvidence to use the Approvals field instead.
 async function getApprovals(issueKey) {
   const res = await jiraClient().requestJira(route`/rest/servicedeskapi/request/${issueKey}/approval?limit=50`);
-  if (res.status === 404) return [];
+  if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Approvals failed: ${res.status} ${await res.text()}`);
   return (await res.json()).values || [];
 }
