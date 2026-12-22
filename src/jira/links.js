@@ -2,9 +2,9 @@
 //  1. Jira's development panel. It is filled by whichever development tool is connected to Jira
 //     (Bitbucket, GitHub, GitLab and so on). We first ask the panel's summary which tools hold
 //     data for this issue, then ask each of them for the details, so no tool is hard-coded.
-//  2. Issue remote links, which teams or automation add by hand or through the Jira API. The
-//     Bitbucket event listener lives in a companion app, because Forge does not let Bitbucket
-//     workspace scopes share a manifest with Jira site scopes.
+//  2. Issue remote links, which teams or automation add by hand or through the Jira API. A
+//     Bitbucket event listener is not included, because Forge does not let Bitbucket workspace
+//     scopes share a manifest with Jira site scopes.
 //
 // Important: "we could not read the data" is not the same as "there is no data". The development
 // panel API is internal to Jira and can refuse an app (for example with 401, 403 or 404). When a

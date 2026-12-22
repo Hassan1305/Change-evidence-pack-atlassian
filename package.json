@@ -1,7 +1,21 @@
 {
   "name": "change-evidence-pack",
-  "version": "1.1.52-next.14",
-  "main": "index.js",
+  "version": "1.0.0",
+  "description": "Audit-ready change evidence for Jira Service Management, built on Atlassian Forge",
+  "author": "Hassan Nawaz Khan",
+  "contributors": [
+    "Bilal Walker"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hassan1305/Change-evidence-pack-atlassian.git"
+  },
+  "keywords": [
+    "atlassian-forge",
+    "jira-service-management",
+    "audit",
+    "compliance"
+  ],
   "license": "MIT",
   "private": true,
   "scripts": {

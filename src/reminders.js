@@ -2,8 +2,9 @@
 // missing, so the pack is already complete at audit time. Runs daily (scheduled trigger), on
 // every update to a Change (event trigger), and on demand from the project page.
 //
-// Each exception produces one comment mentioning the assignee, then no repeat for the same check
-// on the same change for COOLDOWN_DAYS. The last reminder times live in an issue property.
+// Each change gets one comment that lists its exceptions and mentions the assignee (or the
+// requester, if nobody is assigned). The same check on the same change is then not repeated for
+// COOLDOWN_DAYS. The last reminder times live in an issue property.
 import { route } from '@forge/api';
 import { jiraClient, runAsApp } from './jira/client';
 import { buildEvidence } from './jira/evidence';
