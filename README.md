@@ -5,7 +5,6 @@ A Forge app for Jira Service Management that builds the whole audit evidence pac
 Who it is for: change managers and auditors at banks, insurers, payment firms and other financial entities under DORA, and any team facing SOC 2 or ISO 27001 change-management audits. Every approval, test, rollback plan and deployment behind a change is checked against those controls, and the evidence is findable in Rovo through Teamwork Graph. When the app cannot read a source, it says "not verifiable" and asks for a manual check. It never invents an exception.
 
 - Install link: https://developer.atlassian.com/console/install/a1abef58-eb29-43ae-8a81-e48ae0b674c2?signature=AYABeMfHt0FgfruBOQL6SsJFQPUAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBGw3KcW2uIuuTKasVp21T3wAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDMYmzW1QQZgXKNm44QIBEIA7dLVpuyNLlh8x2FRgra%2Fb0eUiMRe8pllk3wh%2FKgBB6WN61IRaSQHbbfivQpCZpP6Ola6gNo%2FWffTfvoIAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgGZupMNtdD9dvBRlD8e0wlNAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMxZZjASURpiesiH22AgEQgDstW9UbPGN97TYk198WLFp9VvUDRP1qdQNQr227xBXQCtoR6c42jVVVqdk5%2BrItsDGdyvOE%2Fz8Sp0TLhQAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAe3jkI7XfTp3vTrUokG3visAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAzJ6E9FmVYz2CmJyggCARCAO%2BggJCuYiXzWkkP7RAPwPJZa27ZPrtM7sgO4QydE9k8kIj%2Bvx0G5lcobSITAWi702h2aFyU3xo2vpH7NAgAAAAAMAAAQAAAAAAAAAAAAAAAAAMtq7jOG%2BQ%2FTdKGRylf0Qf3%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADIgYoUojMgVKoI768yVu262GUQr89%2FLaMqEQO6rrym1EOinFxegl%2FaNhKdC41ixfG2iVKrV6h18W%2BJjF8G2P2R4dHE%3D&product=jira
-- Demo video: YOUTUBE_LINK_TBD
 - Judge setup: [docs/judge-setup.md](docs/judge-setup.md)
 
 ## The problem
@@ -95,7 +94,7 @@ src/triggers.js               Scheduled and issue-updated handlers
 src/graph/sync.js             Teamwork Graph connector and document sync
 scripts/                      Demo project and fake data seeding
 test/                         Unit tests for the checks and the sampling (npm test)
-docs/                         Judge setup, demo script, submission text, controls, Marketplace checklist
+docs/                         Judge setup, control wording, privacy policy, explainer page
 ```
 
 ## Setup
@@ -161,4 +160,4 @@ node --env-file=.env scripts/seed.mjs --reset          # 12 fake changes, CHG-18
 
 ## Licence
 
-MIT. See `license` in `package.json`.
+MIT. See [LICENSE](LICENSE).
